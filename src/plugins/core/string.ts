@@ -1,3 +1,5 @@
+import { hasOwn } from '../../internal.js';
+
 /**
  * Convert string to camelCase.
  *
@@ -132,7 +134,9 @@ export function capitalize(str: string): string {
  * Truncate string to specified length with optional suffix.
  *
  * @param str - String to truncate
- * @param length - Number of characters to keep before adding suffix
+ * @param length - Number of characters (UTF-16 code units) to keep before
+ *   adding the suffix. A surrogate pair is never split, so slightly fewer
+ *   units may be kept.
  * @param suffix - Suffix to append when truncated (default: '...')
  * @returns Truncated string
  *
@@ -151,8 +155,16 @@ export function capitalize(str: string): string {
  */
 export function truncate(str: string, length: number, suffix = '...'): string {
   if (str.length <= length) return str;
-  return str.slice(0, length) + suffix;
+  let end = Math.max(0, Math.trunc(length) || 0);
+  // Do not cut an astral character (emoji, etc.) in half.
+  if (end > 0 && isHighSurrogate(str.charCodeAt(end - 1)) && isLowSurrogate(str.charCodeAt(end))) {
+    end--;
+  }
+  return str.slice(0, end) + suffix;
 }
+
+const isHighSurrogate = (code: number): boolean => code >= 0xd800 && code <= 0xdbff;
+const isLowSurrogate = (code: number): boolean => code >= 0xdc00 && code <= 0xdfff;
 
 /**
  * Convert string to URL-safe slug with Turkish/Unicode support.
@@ -180,41 +192,39 @@ export function truncate(str: string, length: number, suffix = '...'): string {
  * ```
  */
 export function slugify(str: string): string {
-  // Character transliteration maps
-  const charMap: Record<string, string> = {
-    // Turkish
-    'ş': 's', 'Ş': 's',
-    'ı': 'i', 'İ': 'i',
-    'ğ': 'g', 'Ğ': 'g',
-    'ü': 'u', 'Ü': 'u',
-    'ö': 'o', 'Ö': 'o',
-    'ç': 'c', 'Ç': 'c',
-    // Russian (Cyrillic to Latin - basic transliteration)
-    'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo',
-    'ж': 'zh', 'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm',
-    'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u',
-    'ф': 'f', 'х': 'h', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'shch',
-    'ъ': '', 'ы': 'y', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya',
-    // Greek (basic)
-    'α': 'a', 'β': 'b', 'γ': 'g', 'δ': 'd', 'ε': 'e', 'ζ': 'z',
-    'η': 'i', 'θ': 'th', 'ι': 'i', 'κ': 'k', 'λ': 'l', 'μ': 'm',
-    'ν': 'n', 'ξ': 'x', 'ο': 'o', 'π': 'p', 'ρ': 'r', 'σ': 's',
-    'τ': 't', 'υ': 'y', 'φ': 'f', 'χ': 'ch', 'ψ': 'ps', 'ω': 'o'
+  const transliterate = (input: string): string => {
+    let out = '';
+    for (const char of input) {
+      out += hasOwn(SLUG_CHAR_MAP, char) ? SLUG_CHAR_MAP[char] : char;
+    }
+    return out;
   };
 
-  return str
-    .split('')
-    .map(char => charMap[char] || char)
-    .join('')
-    .toLowerCase()
-    // Normalize to NFD and remove combining marks (handles accented Latin characters)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+  // Lower-case first so upper-case Cyrillic/Greek letters are transliterated,
+  // then strip combining marks and transliterate again (e.g. Greek 'ή' -> 'η' -> 'i').
+  return transliterate(transliterate(str.toLowerCase()).normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
     .replace(/[\s\-_]+/g, '-')
     .replace(/[^a-z0-9-]/g, '')
     .replace(/-+/g, '-')
     .replace(/^-+|-+$/g, '');
 }
+
+/** Lower-case transliteration table used by {@link slugify}. */
+const SLUG_CHAR_MAP: Record<string, string> = {
+  // Turkish
+  'ş': 's', 'ı': 'i', 'ğ': 'g', 'ü': 'u', 'ö': 'o', 'ç': 'c',
+  // Russian (Cyrillic to Latin - basic transliteration)
+  'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo',
+  'ж': 'zh', 'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm',
+  'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u',
+  'ф': 'f', 'х': 'h', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'shch',
+  'ъ': '', 'ы': 'y', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya',
+  // Greek (basic)
+  'α': 'a', 'β': 'b', 'γ': 'g', 'δ': 'd', 'ε': 'e', 'ζ': 'z',
+  'η': 'i', 'θ': 'th', 'ι': 'i', 'κ': 'k', 'λ': 'l', 'μ': 'm',
+  'ν': 'n', 'ξ': 'x', 'ο': 'o', 'π': 'p', 'ρ': 'r', 'σ': 's', 'ς': 's',
+  'τ': 't', 'υ': 'y', 'φ': 'f', 'χ': 'ch', 'ψ': 'ps', 'ω': 'o'
+};
 
 /**
  * Simple string interpolation with template variables.
@@ -246,7 +256,8 @@ export function template(str: string, data: Record<string, any>): string {
     let value: any = data;
 
     for (const key of keys) {
-      if (value == null) {
+      // Only own properties are interpolated (no `{{constructor}}` leaks).
+      if (value == null || !hasOwn(Object(value), key)) {
         return '';
       }
       value = value[key];

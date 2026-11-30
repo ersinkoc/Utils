@@ -6,18 +6,18 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue.svg)](https://www.typescriptlang.org/)
 [![Node](https://img.shields.io/badge/node-%3E%2018.0.0-green.svg)](https://nodejs.org/)
-[![Tests](https://img.shields.io/badge/tests-247%20passed-success.svg)](https://github.com/ersinkoc/utils)
+[![CI](https://github.com/ersinkoc/Utils/actions/workflows/ci.yml/badge.svg)](https://github.com/ersinkoc/Utils/actions/workflows/ci.yml)
 
-Modern, tree-shakeable utility library for Node.js backend development with zero dependencies. Full TypeScript support with automatic type inference.
+Modern, tree-shakeable utility library for Node.js backend development with zero dependencies. Written in TypeScript, shipped as ESM and CommonJS with type definitions for both.
 
 ## ✨ Features
 
 - 📦 **Zero dependencies** - No runtime dependencies
-- 🔒 **Type-safe** - Written in TypeScript with full type inference
+- 🔒 **Typed** - Written in TypeScript; ESM + CommonJS builds with matching `.d.ts` / `.d.cts`
 - 🌳 **Tree-shakeable** - Import only what you need
 - 🛡️ **Secure** - Prototype pollution protection built-in
 - ⚡ **Performant** - Immutable by default, optimized for Node.js backends
-- 🧪 **Well-tested** - 247 tests with 100% success rate
+- 🧪 **Well-tested** - coverage thresholds enforced in CI, packed archive verified for ESM, CJS and TypeScript
 - 📝 **LLM-native** - Designed for AI/LLM code generation
 
 ## 📦 Installation
@@ -83,10 +83,10 @@ import { compose, pipe, flip } from '@oxog/utils/transform';
 
 | Function | Description |
 |----------|-------------|
-| `get(obj, path, defaultValue?)` | Safe nested property access with type inference |
-| `set(obj, path, value)` | Immutable property setter |
-| `setMut(obj, path, value)` | Mutable property setter |
-| `has(obj, path)` | Check if path exists in object |
+| `get(obj, path, defaultValue?)` | Safe nested property access (dot and `[0]` paths; returns `any`) |
+| `set(obj, path, value)` | Immutable property setter (arrays stay arrays; throws `InvalidPathError` for `__proto__`/`constructor`/`prototype` segments) |
+| `setMut(obj, path, value)` | Mutable property setter (same path rules as `set`) |
+| `has(obj, path)` | Check if an own-property path exists (inherited keys and out-of-range indexes are `false`) |
 | `pick(obj, keys)` | Create object with specified keys |
 | `omit(obj, keys)` | Create object excluding specified keys |
 | `merge(target, ...sources)` | Safe shallow merge with prototype pollution protection |
@@ -101,14 +101,14 @@ import { compose, pipe, flip } from '@oxog/utils/transform';
 |----------|-------------|
 | `groupBy(arr, key)` | Group array items by property or function |
 | `keyBy(arr, key)` | Index array by property value |
-| `chunk(arr, size)` | Split array into chunks |
+| `chunk(arr, size)` | Split array into chunks (`size < 1` returns `[]`) |
 | `uniq(arr)` | Remove duplicate values |
 | `uniqBy(arr, key)` | Remove duplicates by key |
 | `flatten(arr, depth?)` | Flatten nested arrays |
 | `compact(arr)` | Remove falsy values |
-| `first(arr, n?)` | Get first n elements |
-| `last(arr, n?)` | Get last n elements |
-| `sample(arr, n?)` | Get random sample(s) |
+| `first(arr, n?)` | First element, or an array of the first `n` elements when `n !== 1` |
+| `last(arr, n?)` | Last element, or an array of the last `n` elements when `n !== 1` |
+| `sample(arr, n?)` | Array of `n` random elements (default 1) |
 
 ### String Utilities
 
@@ -119,28 +119,28 @@ import { compose, pipe, flip } from '@oxog/utils/transform';
 | `snakeCase(str)` | Convert to snake_case |
 | `pascalCase(str)` | Convert to PascalCase |
 | `capitalize(str)` | Capitalize first letter |
-| `truncate(str, length, suffix?)` | Truncate string to length |
-| `slugify(str)` | URL-safe slug with Turkish/Unicode support |
-| `template(str, data)` | String interpolation with `{{variable}}` |
+| `truncate(str, length, suffix?)` | Keep `length` characters, then append `suffix` (never splits an emoji) |
+| `slugify(str)` | URL-safe slug with Turkish, Cyrillic, Greek and accented-Latin transliteration |
+| `template(str, data)` | String interpolation with `{{variable}}` / `{{a.b}}` (own properties only) |
 
 ### Deep Utilities (`@oxog/utils/deep`)
 
 | Function | Description |
 |----------|-------------|
-| `cloneDeep(obj)` | Deep clone with circular reference support |
-| `mergeDeep(target, ...sources)` | Deep merge with prototype pollution protection |
-| `isEqual(a, b)` | Deep equality comparison |
-| `diff(a, b)` | Get differences between two objects |
+| `cloneDeep(obj)` | Deep clone: circular refs, Date, RegExp, Map, Set, typed arrays/Buffer, ArrayBuffer, DataView, Error; keeps prototypes |
+| `mergeDeep(target, ...sources)` | Deep merge of plain objects (arrays, Dates, Maps... are replaced) with prototype pollution protection |
+| `isEqual(a, b)` | Deep equality (type- and prototype-aware, deep Set/Map, circular refs, `NaN === NaN`) |
+| `diff(a, b)` | `{ changed, added, removed }` between two objects |
 
 ### Async Utilities (`@oxog/utils/async`)
 
 | Function | Description |
 |----------|-------------|
-| `debounce(fn, wait, options?)` | Debounce function execution |
-| `throttle(fn, wait, options?)` | Throttle function execution |
+| `debounce(fn, wait, options?)` | Debounce (`leading`, `trailing`, `maxWait`; `cancel`/`flush`/`pending`) |
+| `throttle(fn, wait, options?)` | Throttle (`leading`, `trailing`; `cancel`/`flush`/`pending`) |
 | `sleep(ms)` | Sleep for specified milliseconds |
-| `retry(options)` | Retry function with backoff |
-| `timeout(promise, ms)` | Add timeout to promise |
+| `retry(options)` | Retry with backoff; throws `MaxRetriesExceededError` with the last error as `cause` |
+| `timeout(promise, ms)` | Reject with `TimeoutError` if `promise` does not settle in `ms` |
 
 ### Type Guards (`@oxog/utils/guard`)
 
@@ -229,7 +229,7 @@ interface User {
 
 const user: User = { profile: { name: 'Ersin' } };
 
-// TypeScript infers return type automatically
+// get() returns `any`: annotate the result you expect
 const theme: 'light' | 'dark' | undefined = get(user, 'profile.settings.theme');
 const updated = set(user, 'profile.settings.theme', 'dark' as const);
 ```
@@ -283,21 +283,20 @@ npm run test:watch
 npm run test:coverage
 ```
 
-- **247 tests** with 100% success rate
-- **98.36% statement coverage**
-- **100% function coverage**
-- **94.74% branch coverage**
+Coverage thresholds (statements/lines 99.5%, branches 97%, functions 100%) are enforced by `npm run test:coverage`.
 
 ## 🔧 Scripts
 
 ```bash
-npm run build       # Build the project
-npm test            # Run tests
-npm run test:watch  # Watch mode
-npm run test:coverage  # Coverage report
-npm run lint         # Lint source code
-npm run format       # Format code with Prettier
-npm run typecheck    # TypeScript type checking
+npm run build         # Build the project
+npm test              # Run tests once
+npm run test:watch    # Watch mode
+npm run test:coverage # Tests with enforced coverage thresholds
+npm run test:package  # Pack, install and import the archive (ESM, CJS, TypeScript)
+npm run lint          # Lint src, tests and scripts
+npm run format        # Format code with Prettier
+npm run typecheck     # Type-check source and tests
+npm run check         # lint + typecheck + test:coverage
 ```
 
 ## 🏗️ Build Output
@@ -308,34 +307,48 @@ dist/
 ├── index.cjs             # CommonJS entry
 ├── index.d.ts            # TypeScript definitions
 ├── index.d.cts           # CommonJS definitions
+├── chunk-*.js / *.cjs    # Shared code (one copy of errors/helpers for every entry)
 ├── plugins/
-│   ├── deep.js           # Deep operations
+│   ├── deep.js           # Deep operations (+ .cjs, .d.ts, .d.cts)
 │   ├── async.js          # Async utilities
 │   ├── guard.js          # Type guards
 │   └── transform.js      # Transform utilities
 ```
+
+Entry points share code chunks, so `error instanceof TimeoutError` works no matter
+whether the error came from `@oxog/utils/async` and the class from `@oxog/utils`.
 
 ## 🛡️ Security
 
 This library includes built-in protection against prototype pollution attacks:
 
 ```typescript
-import { merge } from '@oxog/utils';
+import { merge, setMut } from '@oxog/utils';
+import { mergeDeep } from '@oxog/utils/deep';
 
-// Dangerous keys are filtered automatically
-const result = merge({}, { __proto__: { evil: true } });
-console.log(result.evil); // undefined
+const payload = JSON.parse('{"__proto__": {"isAdmin": true}}');
+
+// Dangerous keys (__proto__, constructor, prototype) are skipped by merge/mergeDeep
+merge({}, payload);
+mergeDeep({}, payload);
+console.log(({} as any).isAdmin); // undefined
+
+// Paths through them are rejected by set/setMut
+setMut({}, '__proto__.isAdmin', true); // throws InvalidPathError
 ```
+
+`groupBy`, `keyBy`, `mapKeys`, `invert`, `cloneDeep` and `diff` store a `"__proto__"`
+key as ordinary data instead of replacing the result's prototype.
 
 ## 📄 License
 
-MIT © [Ersin Koç](https://github.com/ersinkoc/utils)
+MIT © [Ersin Koç](https://github.com/ersinkoc/Utils)
 
 ## 🔗 Links
 
 - **Documentation**: [https://utils.oxog.dev](https://utils.oxog.dev)
-- **GitHub**: [https://github.com/ersinkoc/utils](https://github.com/ersinkoc/utils)
-- **Issues**: [https://github.com/ersinkoc/utils/issues](https://github.com/ersinkoc/utils/issues)
+- **GitHub**: [https://github.com/ersinkoc/Utils](https://github.com/ersinkoc/Utils)
+- **Issues**: [https://github.com/ersinkoc/Utils/issues](https://github.com/ersinkoc/Utils/issues)
 
 ---
 

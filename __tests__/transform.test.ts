@@ -21,7 +21,7 @@ describe('Transform Utilities', () => {
     });
 
     it('should handle empty object', () => {
-      expect(mapKeys({}, (key) => key.toUpperCase())).toEqual({});
+      expect(mapKeys({} as Record<string, number>, (key) => key.toUpperCase())).toEqual({});
     });
   });
 

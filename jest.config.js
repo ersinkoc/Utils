@@ -23,5 +23,22 @@ export default {
   testMatch: ['**/__tests__/**/*.test.ts'],
   collectCoverage: false,
   coverageProvider: 'v8',
+  // Re-export barrels and type-only modules contain no logic of their own.
+  collectCoverageFrom: [
+    'src/**/*.ts',
+    '!src/index.ts',
+    '!src/types.ts',
+    '!src/plugins/*.ts',
+    '!src/**/index.ts',
+  ],
+  coverageReporters: ['text', 'lcov', 'json-summary'],
+  coverageThreshold: {
+    global: {
+      statements: 99.5,
+      branches: 97,
+      functions: 100,
+      lines: 99.5,
+    },
+  },
   verbose: true,
 };

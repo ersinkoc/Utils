@@ -145,6 +145,12 @@ export class Kernel<TContext = unknown> {
     this.initPromise = this.doInit();
     try {
       await this.initPromise;
+    } catch (error) {
+      // e.g. CircularDependencyError: leave the kernel retryable instead of stuck in 'initializing'.
+      if (this.state === 'initializing') {
+        this.state = 'idle';
+      }
+      throw error;
     } finally {
       this.initPromise = null;
     }
@@ -154,6 +160,13 @@ export class Kernel<TContext = unknown> {
     // Get plugins in dependency order
     const sortedEntries = this.topologicalSort();
     const initializedStack: PluginEntry<TContext>[] = [];
+
+    // Plugins rolled back or failed by a previous init() are initialized again.
+    for (const entry of sortedEntries) {
+      if (entry.state === 'error' || entry.state === 'destroyed') {
+        entry.state = 'registered';
+      }
+    }
 
     for (const entry of sortedEntries) {
       try {
@@ -434,10 +447,11 @@ export class Kernel<TContext = unknown> {
     }
 
     this.plugins.clear();
-    this.eventBus.removeAllListeners();
     this.state = 'destroyed';
 
+    // Notify listeners before they are removed (emitting afterwards reached nobody).
     this.eventBus.emit('kernel:destroyed');
+    this.eventBus.removeAllListeners();
   }
 }
 

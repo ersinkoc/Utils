@@ -2,6 +2,40 @@
 
 All notable changes to @oxog/utils will be documented in this file.
 
+## [1.1.0] - 2026-11-30
+
+### Fixed
+- **Security:** `setMut()` no longer pollutes `Object.prototype` (`setMut({}, '__proto__.x', 1)` added `x` to every object). `set()` and `setMut()` now throw `InvalidPathError` for paths containing `__proto__`, `constructor` or `prototype`.
+- **Security:** `cloneDeep()` no longer turns an own `"__proto__"` key (e.g. from `JSON.parse`) into the clone's prototype; `groupBy`, `keyBy`, `mapKeys`, `mapValues`, `invert`, `pick` and `diff` store such keys as data. `mergeDeep()` skips `__proto__`/`constructor`/`prototype` at every nesting level.
+- `chunk(arr, 0)` (or a negative/`NaN` size) looped forever and exhausted memory; it now returns `[]`. Fractional sizes are truncated.
+- `groupBy()` threw `TypeError` for group names such as `"constructor"`, `"toString"` or `"__proto__"`.
+- `has()` returned `true` for any path after an array index (`has(o, 'items[0].missing')`) and for out-of-range indexes; it now checks every segment and only own properties (`has({}, 'toString')` is `false`).
+- `set()` converted arrays on the path into plain objects and did not support bracket indexes in the middle of a path (`set(o, 'items[0].id', 2)` created an `"items[0]"` key). `setMut()` gained bracket support too; missing containers are created as arrays for numeric bracket segments.
+- `get()`/`template()` no longer expose prototypes (`get(o, '__proto__')`, `template('{{constructor}}', {})` printed `function Object() ...`).
+- `cloneDeep()` crashed when used as an `Array#map` callback, turned typed arrays/`Buffer`s into plain objects, dropped class prototypes, symbol keys and `Error` messages. It now also clones `ArrayBuffer` and `DataView`, and returns `WeakMap`/`WeakSet`/`Promise` by reference.
+- `mergeDeep()` did not replace `Date`/`Map`/`Set` values (the target value was kept) and overflowed the stack on circular sources.
+- `isEqual()` reported `[]` equal to `{}`, a `Date`/`Map` equal to `{}`, `Map` equal to `Set`, ignored prototypes, symbol keys and `Error` messages, compared Set members by reference only, treated two invalid Dates as different and overflowed the stack on circular structures.
+- `diff()` reported nothing when a nested object gained or lost keys or an array changed length; those changes are now reported as `{ from, to }`.
+- `slugify()` dropped upper-case Cyrillic and Greek letters (`slugify('Привет мир')` returned `rivet-mir`, the documented result is `privet-mir`) and accented Greek letters.
+- `truncate()` could cut an emoji in half, leaving a lone surrogate.
+- `first(arr, n)` returned a single element instead of an array when only one element was available (`first([1], 5)` is now `[1]`, as documented); `last(arr, 0)` returned the whole array; negative counts are treated as 0 in `first`, `last` and `sample`.
+- `debounce()`: `flush()` left `pending()` stuck at `true` and suppressed later leading calls; the wrapper returned `undefined` instead of the last result; the `maxWait` option was accepted but ignored; `trailing: false` was not honoured by `flush()`.
+- `throttle()`: returned `undefined` instead of the last result, ignored `leading: false` after the first window, and `cancel()` did not reset the window.
+- `retry()` discarded the last error; `MaxRetriesExceededError` now carries it as `cause` and exposes `attempts`.
+- Error classes are no longer duplicated per entry point: a `TimeoutError` thrown by `@oxog/utils/async` is now `instanceof` the `TimeoutError` exported by `@oxog/utils` (ESM and CommonJS).
+- `Kernel`: the `kernel:destroyed` event was emitted after all listeners had been removed; a failed `init()` left rolled-back plugins inactive on the next `init()`, and a circular-dependency failure left the kernel stuck in `initializing` so the next `init()` resolved without initializing anything.
+
+### Added
+- `debounce(fn, wait, { maxWait })` is implemented; `throttle()` returns a function with `flush()`.
+- `DebouncedFunction` and `ThrottledFunction` types are exported from `@oxog/utils/async`.
+- `"./package.json"` is exported.
+
+### Changed
+- Types: `mergeDeep()` accepts sources that are not `Partial<target>` and returns the intersection of target and sources (the README "Safe Deep Merging" example did not compile); `diff()` accepts a second object with extra keys (its own JSDoc example did not compile); `groupBy`/`keyBy` key functions may return numbers and `uniqBy` key functions any value; plugin hooks are declared as methods and `onInit`/`onDestroy` may return any value or promise (e.g. `onInit: (ctx) => ctx.db.connect()`). `cloneDeep()` no longer declares its internal second parameter.
+- Behaviour you may notice: `set`/`setMut` throw for `__proto__`/`constructor`/`prototype` path segments; `has()` is own-property based; `isEqual()` returns `false` for values with different prototypes (a class instance vs. an equal-looking plain object); `first(arr, n)` returns an array whenever `n !== 1`; debounce/throttle never run a leading call in the same `wait` window as a trailing call.
+- Build: tsup code splitting is enabled; `dist/` now contains shared `chunk-*` files.
+- Tooling: ESLint 9 flat config (the old `.eslintrc.js` was ignored and `npm run lint` failed), lint covers tests, tests are type-checked, Jest coverage thresholds are enforced (c8 removed), `npm run test:package` verifies the packed archive, CI runs on Node 18-24, and a manual `publish.yml` publishes with npm trusted publishing.
+
 ## [1.0.1] - 2026-01-25
 
 ### Added

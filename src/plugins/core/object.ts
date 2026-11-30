@@ -1,8 +1,13 @@
+import { InvalidPathError } from '../../errors.js';
+import { UNSAFE_KEYS, assignOwn, hasOwn, hasUnsafeSegment, parsePath } from '../../internal.js';
+
 /**
  * Safely access a deeply nested property in an object.
  *
  * Returns the value at the specified path, or the default value
  * if the path doesn't exist. Supports both dot notation and array syntax.
+ * `null`/`undefined` values and functions are treated as missing. Inherited
+ * `__proto__`, `constructor` and `prototype` are never traversed.
  *
  * @param obj - The source object to access
  * @param path - The path to the property (dot notation: 'a.b.c')
@@ -43,11 +48,14 @@ export function get<T, P extends string, D = undefined>(
     return defaultValue;
   }
 
-  const keys = path.toString().split(/[\.\[]/g).map((k) => k.replace(/[\]']/g, '')).filter(k => k !== '');
   let result: any = obj;
 
-  for (const key of keys) {
+  for (const { key } of parsePath(path)) {
     if (result == null) {
+      return defaultValue;
+    }
+    // Never walk into a prototype (`__proto__`, inherited `constructor`, ...).
+    if (UNSAFE_KEYS.has(key) && !hasOwn(Object(result), key)) {
       return defaultValue;
     }
     result = result[key];
@@ -65,7 +73,13 @@ export function get<T, P extends string, D = undefined>(
  * Immutable property setter.
  *
  * Creates a new object with the value at the specified path updated.
- * The original object is not modified.
+ * The original object is not modified; arrays along the path are copied as
+ * arrays and untouched branches are shared with the original.
+ * Supports dot and bracket notation (`'items[0].id'`). Missing containers are
+ * created as arrays for numeric bracket segments and as objects otherwise.
+ *
+ * @throws {InvalidPathError} if the path contains `__proto__`, `constructor`
+ * or `prototype` (prototype pollution protection).
  *
  * @param obj - The source object
  * @param path - The path to update (dot notation)
@@ -95,40 +109,28 @@ export function set<T, P extends string>(obj: T, path: P, value: any): T {
     return obj;
   }
 
-  const keys = path.toString().split('.');
+  const segments = parsePath(path);
+  if (segments.length === 0) {
+    return obj;
+  }
+  if (hasUnsafeSegment(segments)) {
+    throw new InvalidPathError(String(path));
+  }
 
-  const deepSet = (current: any, keyIndex: number): any => {
-    if (keyIndex === keys.length) {
-      return value;
+  const deepSet = (current: any, index: number): any => {
+    const { key } = segments[index];
+    const copy: any = Array.isArray(current) ? current.slice() : { ...current };
+
+    if (index === segments.length - 1) {
+      copy[key] = value;
+      return copy;
     }
 
-    const key = keys[keyIndex];
-    const isLast = keyIndex === keys.length - 1;
-
-    if (isLast) {
-      // Handle arrays with index notation
-      const arrayMatch = key.match(/^(.+)\[(\d+)\]$/);
-      if (arrayMatch) {
-        const [, arrayPath, index] = arrayMatch;
-        const arrayIndex = parseInt(index, 10);
-        const arrayValue = current?.[arrayPath];
-        if (Array.isArray(arrayValue)) {
-          return {
-            ...current,
-            [arrayPath]: [
-              ...arrayValue.slice(0, arrayIndex),
-              value,
-              ...arrayValue.slice(arrayIndex + 1)
-            ]
-          };
-        }
-      }
-      return { ...current, [key]: value };
-    }
-
-    const nextValue = current?.[key];
-    const nestedObj = (nextValue != null && typeof nextValue === 'object') ? nextValue : {};
-    return { ...current, [key]: deepSet(nestedObj, keyIndex + 1) };
+    const next = current[key];
+    const child =
+      next != null && typeof next === 'object' ? next : segments[index + 1].index ? [] : {};
+    copy[key] = deepSet(child, index + 1);
+    return copy;
   };
 
   return deepSet(obj, 0);
@@ -138,7 +140,10 @@ export function set<T, P extends string>(obj: T, path: P, value: any): T {
  * Mutable property setter.
  *
  * Updates the value at the specified path by mutating the original object.
- * Use this only when mutation is intentional.
+ * Use this only when mutation is intentional. Path syntax is the same as {@link set}.
+ *
+ * @throws {InvalidPathError} if the path contains `__proto__`, `constructor`
+ * or `prototype` (prototype pollution protection).
  *
  * @param obj - The source object (will be mutated)
  * @param path - The path to update (dot notation)
@@ -159,26 +164,34 @@ export function setMut<T, P extends string>(obj: T, path: P, value: any): T {
     return obj;
   }
 
-  const keys = path.toString().split('.');
-  let result: any = obj;
-
-  for (let i = 0; i < keys.length - 1; i++) {
-    const key = keys[i];
-    if (result[key] == null || typeof result[key] !== 'object') {
-      result[key] = {};
-    }
-    result = result[key];
+  const segments = parsePath(path);
+  if (segments.length === 0) {
+    return obj;
+  }
+  if (hasUnsafeSegment(segments)) {
+    throw new InvalidPathError(String(path));
   }
 
-  result[keys[keys.length - 1]] = value;
+  let current: any = obj;
+
+  for (let i = 0; i < segments.length - 1; i++) {
+    const { key } = segments[i];
+    if (current[key] == null || typeof current[key] !== 'object') {
+      current[key] = segments[i + 1].index ? [] : {};
+    }
+    current = current[key];
+  }
+
+  current[segments[segments.length - 1].key] = value;
   return obj;
 }
 
 /**
  * Check if a path exists in an object.
  *
- * Returns true if the path resolves to a value that is not undefined.
- * For arrays, returns true even for out-of-bounds indices.
+ * Returns true if every segment of the path is an own property and the
+ * final value is not undefined. Inherited properties (`toString`,
+ * `constructor`, ...) and out-of-bounds array indexes return false.
  *
  * @param obj - The source object
  * @param path - The path to check (dot notation)
@@ -201,18 +214,10 @@ export function has<T, P extends string>(obj: T, path: P): boolean {
     return false;
   }
 
-  const keys = path.toString().split(/[\.\[]/g).map((k) => k.replace(/[\]']/g, '')).filter(k => k !== '');
   let result: any = obj;
 
-  for (const key of keys) {
-    // Check if this is an array index
-    if (Array.isArray(result) && /^\d+$/.test(key)) {
-      const index = parseInt(key, 10);
-      // Return true for any index on an array (even out of bounds)
-      // This matches lodash behavior
-      return true;
-    }
-    if (result == null || !(key in result)) {
+  for (const { key } of parsePath(path)) {
+    if (result == null || !hasOwn(Object(result), key)) {
       return false;
     }
     result = result[key];
@@ -244,7 +249,7 @@ export function pick<T extends object, K extends keyof T>(
 
   for (const key of keys) {
     if (key in obj) {
-      result[key] = obj[key];
+      assignOwn(result, key, obj[key]);
     }
   }
 
@@ -307,13 +312,12 @@ export function merge<T extends object, S extends object>(
   target: T,
   ...sources: S[]
 ): T & S {
-  const DANGEROUS_KEYS = ['__proto__', 'constructor', 'prototype'];
-
   const result = { ...target };
 
   for (const source of sources) {
+    if (source == null) continue;
     for (const key of Object.keys(source)) {
-      if (DANGEROUS_KEYS.includes(key)) continue;
+      if (UNSAFE_KEYS.has(key)) continue;
       (result as any)[key] = source[key as keyof S];
     }
   }

@@ -156,11 +156,9 @@ describe('Async Utilities', () => {
       });
 
       const start = Date.now();
-      try {
-        await retry({ fn, attempts: 3, delay: 100, backoff: 'exponential' });
-      } catch (e) {
-        // Expected
-      }
+      await expect(retry({ fn, attempts: 3, delay: 100, backoff: 'exponential' })).rejects.toThrow(
+        MaxRetriesExceededError
+      );
       const elapsed = Date.now() - start;
       // Should wait 100ms + 200ms = 300ms minimum
       expect(elapsed).toBeGreaterThanOrEqual(300);
@@ -173,11 +171,9 @@ describe('Async Utilities', () => {
       });
 
       const start = Date.now();
-      try {
-        await retry({ fn, attempts: 3, delay: 100, backoff: 'linear' });
-      } catch (e) {
-        // Expected
-      }
+      await expect(retry({ fn, attempts: 3, delay: 100, backoff: 'linear' })).rejects.toThrow(
+        MaxRetriesExceededError
+      );
       const elapsed = Date.now() - start;
       // Should wait 100ms + 200ms = 300ms minimum
       expect(elapsed).toBeGreaterThanOrEqual(300);
@@ -240,7 +236,8 @@ describe('Async Utilities', () => {
 
     it('should throw TimeoutError after timeout', async () => {
       jest.useRealTimers();
-      const promise = new Promise((resolve) => setTimeout(resolve, 1000));
+      // A promise that never settles (a pending 1s timer here kept the Jest worker alive).
+      const promise = new Promise(() => {});
       await expect(timeout(promise, 100)).rejects.toThrow(TimeoutError);
     });
 

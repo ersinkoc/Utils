@@ -67,17 +67,17 @@ describe('Object Utilities', () => {
       expect(result).toBeNull();
     });
 
-    it('should handle array notation when value is not an array', () => {
+    it('should replace a non-object value on the path with a new container', () => {
       const data = { items: 'not-an-array' };
-      // When path has array notation but value is not array, falls back to regular set
-      const updated = set(data, 'items[0]', 'value');
-      // This sets a new key 'items[0]' (the bracket notation doesn't match array logic)
-      expect(updated['items[0]']).toBe('value');
+      // A primitive on the path is replaced; numeric bracket segments create arrays
+      const updated: any = set(data, 'items[0]', 'value');
+      expect(updated.items).toEqual(['value']);
+      expect(data.items).toBe('not-an-array');
     });
 
     it('should handle creating nested objects when path does not exist', () => {
       const data = { existing: 'value' };
-      const updated = set(data, 'new.nested.path', 'deep-value');
+      const updated: any = set(data, 'new.nested.path', 'deep-value');
       expect(updated.new.nested.path).toBe('deep-value');
       expect(data.existing).toBe('value'); // original unchanged
     });

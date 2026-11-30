@@ -1,9 +1,10 @@
 /**
- * Get type at a specific path in an object.
+ * Type at a specific path in an object.
  *
- * Uses path inference to determine the type of value at the given path.
+ * Not implemented as a path-inferring type: it currently resolves to `any`
+ * (which is also what `get()` returns). Kept for backwards compatibility.
  */
-export type PathValue<T, P> = any;
+export type PathValue<_T, _P> = any;
 
 /**
  * Plugin interface for extending kernel functionality.
@@ -24,24 +25,26 @@ export interface Plugin<TContext = unknown> {
    * Called when plugin is registered.
    * @param kernel - The kernel instance
    */
-  install: (kernel: any) => void;
+  install(kernel: any): void;
 
   /**
-   * Called after all plugins are installed.
+   * Called by `kernel.init()` in dependency order. May return a promise,
+   * which is awaited (its value is ignored).
    * @param context - Shared context object
    */
-  onInit?: (context: TContext) => void | Promise<void>;
+  onInit?(context: TContext): unknown;
 
   /**
-   * Called when plugin is unregistered.
+   * Called when the plugin is unregistered or the kernel is destroyed.
+   * May return a promise, which is awaited (its value is ignored).
    */
-  onDestroy?: () => void | Promise<void>;
+  onDestroy?(): unknown;
 
   /**
    * Called on error in this plugin.
    * @param error - The error that occurred
    */
-  onError?: (error: Error) => void;
+  onError?(error: Error): void;
 }
 
 /**

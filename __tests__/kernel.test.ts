@@ -548,7 +548,7 @@ describe('Kernel', () => {
 
   it('should handle destroy errors gracefully', async () => {
     const kernel = new Kernel();
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+    const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
     const plugin: Plugin = {
       name: 'error-plugin',
@@ -644,7 +644,7 @@ describe('Kernel', () => {
 
   it('should handle rollback error logging', async () => {
     const kernel = new Kernel();
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+    const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
     const plugin1: Plugin = {
       name: 'plugin1',

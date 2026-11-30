@@ -178,7 +178,7 @@ describe('Array Utilities', () => {
 
     it('should handle n larger than array length', () => {
       // When result has only 1 element, returns single element (not array)
-      expect(first([1], 5)).toBe(1);
+      expect(first([1], 5)).toEqual([1]); // array whenever n !== 1, as documented
     });
   });
 

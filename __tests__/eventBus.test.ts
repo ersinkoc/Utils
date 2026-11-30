@@ -54,7 +54,7 @@ describe('EventBus', () => {
     });
     const normalHandler = jest.fn();
 
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+    const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
     bus.on('test', errorHandler);
     bus.on('test', normalHandler);

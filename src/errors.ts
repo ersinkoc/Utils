@@ -76,9 +76,25 @@ export class PluginDependencyMissingError extends UtilsError {
  * Error thrown when retry attempts are exhausted.
  */
 export class MaxRetriesExceededError extends UtilsError {
-  constructor(attempts: number) {
+  /** Number of attempts that were made. */
+  readonly attempts: number;
+
+  /**
+   * @param attempts - Number of attempts that were made
+   * @param cause - The error thrown by the last attempt (available as `error.cause`)
+   */
+  constructor(attempts: number, cause?: unknown) {
     super(`Maximum retry attempts (${attempts}) exceeded`, 'MAX_RETRIES_EXCEEDED');
     this.name = 'MaxRetriesExceededError';
+    this.attempts = attempts;
+    if (cause !== undefined) {
+      Object.defineProperty(this, 'cause', {
+        value: cause,
+        writable: true,
+        enumerable: false,
+        configurable: true,
+      });
+    }
   }
 }
 

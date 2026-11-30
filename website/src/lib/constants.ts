@@ -1,8 +1,8 @@
 export const PACKAGE_NAME = '@oxog/utils';
 export const PACKAGE_SHORT_NAME = 'utils';
-export const GITHUB_REPO = 'ersinkoc/utils';
+export const GITHUB_REPO = 'ersinkoc/Utils';
 export const NPM_PACKAGE = '@oxog/utils';
-export const VERSION = '1.0.1';
+export const VERSION = '1.1.0';
 export const DESCRIPTION = 'Zero-dependency, type-safe utility functions for Node.js backends';
 export const DOMAIN = 'utils.oxog.dev';
 export const AUTHOR = 'Ersin KOC';

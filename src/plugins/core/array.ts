@@ -1,3 +1,5 @@
+import { assignOwn, hasOwn } from '../../internal.js';
+
 /**
  * Group array items by a key or function.
  *
@@ -31,16 +33,17 @@
  */
 export function groupBy<T, K extends keyof T>(
   arr: T[],
-  key: K | ((item: T) => string)
+  key: K | ((item: T) => string | number)
 ): Record<string, T[]> {
   const result: Record<string, T[]> = {};
 
   for (const item of arr) {
     const groupKey = typeof key === 'function' ? key(item) : String(item[key]);
-    if (!result[groupKey]) {
-      result[groupKey] = [];
+    if (hasOwn(result, groupKey)) {
+      result[groupKey].push(item);
+    } else {
+      assignOwn(result, groupKey, [item]);
     }
-    result[groupKey].push(item);
   }
 
   return result;
@@ -78,13 +81,13 @@ export function groupBy<T, K extends keyof T>(
  */
 export function keyBy<T, K extends keyof T>(
   arr: T[],
-  key: K | ((item: T) => string)
+  key: K | ((item: T) => string | number)
 ): Record<string, T> {
   const result: Record<string, T> = {};
 
   for (const item of arr) {
     const keyValue = typeof key === 'function' ? key(item) : String(item[key]);
-    result[keyValue] = item;
+    assignOwn(result, keyValue, item);
   }
 
   return result;
@@ -107,10 +110,16 @@ export function keyBy<T, K extends keyof T>(
  * ```typescript
  * chunk([1, 2, 3], 1); // [[1], [2], [3]]
  * chunk([1, 2, 3], 5); // [[1, 2, 3]]
+ * chunk([1, 2, 3], 0); // []
  * ```
  */
 export function chunk<T>(arr: T[], size: number): T[][] {
   const result: T[][] = [];
+  // Fractional sizes are truncated; sizes below 1 (and NaN) yield no chunks.
+  size = Math.trunc(size);
+  if (!(size >= 1)) {
+    return result;
+  }
 
   for (let i = 0; i < arr.length; i += size) {
     result.push(arr.slice(i, i + size));
@@ -170,9 +179,9 @@ export function uniq<T>(arr: T[]): T[] {
  */
 export function uniqBy<T, K extends keyof T>(
   arr: T[],
-  key: K | ((item: T) => string)
+  key: K | ((item: T) => unknown)
 ): T[] {
-  const seen = new Set<string>();
+  const seen = new Set<unknown>();
   const result: T[] = [];
 
   for (const item of arr) {
@@ -263,10 +272,9 @@ export function compact<T>(arr: T[]): T[] {
  * @see {@link last} for getting last elements
  */
 export function first<T>(arr: T[], n = 1): T | T[] | undefined {
-  if (arr.length === 0) return undefined;
   if (n === 1) return arr[0];
-  const result = arr.slice(0, n);
-  return result.length === 1 ? result[0] : result as any;
+  if (arr.length === 0) return undefined;
+  return arr.slice(0, Math.max(0, Math.trunc(n) || 0));
 }
 
 /**
@@ -295,9 +303,10 @@ export function first<T>(arr: T[], n = 1): T | T[] | undefined {
  * @see {@link first} for getting first elements
  */
 export function last<T>(arr: T[], n = 1): T | T[] | undefined {
-  if (arr.length === 0) return undefined;
   if (n === 1) return arr[arr.length - 1];
-  return arr.slice(-n) as T[];
+  if (arr.length === 0) return undefined;
+  const count = Math.max(0, Math.trunc(n) || 0);
+  return count === 0 ? [] : arr.slice(-count);
 }
 
 /**
@@ -310,7 +319,7 @@ export function last<T>(arr: T[], n = 1): T | T[] | undefined {
  * @example Get one random element
  * ```typescript
  * const arr = [1, 2, 3, 4, 5];
- * sample(arr); // Random element (e.g., 3)
+ * sample(arr); // One random element in an array (e.g., [3])
  * ```
  *
  * @example Get multiple random elements
@@ -326,7 +335,8 @@ export function last<T>(arr: T[], n = 1): T | T[] | undefined {
  * ```
  */
 export function sample<T>(arr: T[], n = 1): T[] {
-  if (arr.length === 0) return [];
+  n = Math.max(0, Math.trunc(n) || 0);
+  if (arr.length === 0 || n === 0) return [];
   if (n >= arr.length) return [...arr];
 
   const shuffled: T[] = [...arr];

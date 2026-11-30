@@ -18,9 +18,9 @@ const updated = set(user, 'name', 'Ali');
 
 ### Object Functions
 - `get(obj, path, default?)` - Safe deep property access
-- `set(obj, path, value)` - Immutable property setter
+- `set(obj, path, value)` - Immutable property setter (dot and `[0]` paths)
 - `setMut(obj, path, value)` - Mutable property setter
-- `has(obj, path)` - Check if path exists
+- `has(obj, path)` - Check if an own-property path exists
 - `pick(obj, keys)` - Select specific keys
 - `omit(obj, keys)` - Exclude specific keys
 - `merge(target, ...sources)` - Safe shallow merge
@@ -93,9 +93,10 @@ if (isPlainObject(data)) { ... }
 
 | Code | Meaning | Solution |
 |------|---------|----------|
-| `INVALID_PATH` | Path string is malformed | Check path syntax |
-| `CIRCULAR_REF` | Circular reference in cloneDeep | Use with objects that have circular refs |
+| `INVALID_PATH` | `set`/`setMut` path contains `__proto__`, `constructor` or `prototype` | Do not build paths from untrusted keys |
+| `CIRCULAR_REF` | Reserved; cloneDeep/mergeDeep/isEqual handle circular references | - |
 | `TIMEOUT` | Operation timed out | Increase timeout or optimize |
+| `MAX_RETRIES_EXCEEDED` | `retry()` ran out of attempts | Inspect `error.cause` (last error) |
 | `PLUGIN_ALREADY_REGISTERED` | Plugin name conflict | Use unique plugin names |
 | `PLUGIN_NOT_FOUND` | Requested plugin doesn't exist | Check plugin name or register first |
 | `PLUGIN_DEPENDENCY_MISSING` | Required plugin not loaded | Load dependency plugin first |
@@ -106,10 +107,10 @@ if (isPlainObject(data)) { ... }
 - `isNumber()` returns false for NaN
 - Zero runtime dependencies
 - Immutable by default
-- Full TypeScript inference
+- Typed signatures (`get()` returns `any`)
 - Built for Node.js backends
 
 ## Links
 
 - Docs: https://utils.oxog.dev
-- GitHub: https://github.com/ersinkoc/utils
+- GitHub: https://github.com/ersinkoc/Utils

@@ -1,3 +1,5 @@
+import { assignOwn } from '../../internal.js';
+
 /**
  * Transform object keys with a function.
  *
@@ -35,7 +37,7 @@ export function mapKeys<T extends object, K extends PropertyKey>(
 
   for (const key of Object.keys(obj) as Array<keyof T>) {
     const newKey = fn(key, obj[key]);
-    result[newKey] = obj[key];
+    assignOwn(result, newKey, obj[key]);
   }
 
   return result;
@@ -77,7 +79,7 @@ export function mapValues<T extends object, R>(
   const result = {} as Record<keyof T, R>;
 
   for (const key of Object.keys(obj) as Array<keyof T>) {
-    result[key] = fn(obj[key], key);
+    assignOwn(result, key, fn(obj[key], key));
   }
 
   return result;
@@ -120,7 +122,7 @@ export function invert<T extends object>(obj: T): Record<string, keyof T> {
   const result = {} as Record<string, keyof T>;
 
   for (const key of Object.keys(obj) as Array<keyof T>) {
-    result[String(obj[key])] = key;
+    assignOwn(result, String(obj[key]), key);
   }
 
   return result;

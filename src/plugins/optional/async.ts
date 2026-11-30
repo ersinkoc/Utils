@@ -1,10 +1,14 @@
-import { DebounceOptions, RetryOptions } from '../../types.js';
+import { DebounceOptions, RetryOptions, ThrottleOptions } from '../../types.js';
 import { TimeoutError, MaxRetriesExceededError } from '../../errors.js';
 
-interface DebouncedFunction<T extends (...args: any[]) => any> {
+export interface DebouncedFunction<T extends (...args: any[]) => any> {
+  /** Calls `fn` (now or later) and returns the result of the most recent invocation. */
   (...args: Parameters<T>): ReturnType<T>;
+  /** Cancel a pending trailing call. */
   cancel: () => void;
+  /** Run a pending trailing call immediately and return its result. */
   flush: () => ReturnType<T>;
+  /** True while a call is scheduled. */
   pending: () => boolean;
 }
 
@@ -40,67 +44,152 @@ interface DebouncedFunction<T extends (...args: any[]) => any> {
  * const debounced = debounce(fn, 300, { leading: true });
  * debounced(); // Executes immediately on first call
  * ```
+ *
+ * @example Maximum wait
+ * ```typescript
+ * // Runs at least once per second even if calls never pause for 300ms
+ * const debounced = debounce(fn, 300, { maxWait: 1000 });
+ * ```
  */
 export function debounce<T extends (...args: any[]) => any>(
   fn: T,
   wait: number,
   options: DebounceOptions = {}
 ): DebouncedFunction<T> {
+  return createDebounced(fn, wait, {
+    leading: options.leading ?? false,
+    trailing: options.trailing ?? true,
+    maxWait: options.maxWait,
+  });
+}
+
+/**
+ * Shared implementation of debounce/throttle (lodash semantics, except that a
+ * leading call never follows a trailing call within the same `wait`):
+ * - the trailing call uses the latest arguments and only runs if the function
+ *   was called again after a leading call;
+ * - with `maxWait`, the function runs at least once every `maxWait` ms while calls keep coming;
+ * - the wrapper returns the result of the most recent invocation.
+ */
+function createDebounced<T extends (...args: any[]) => any>(
+  fn: T,
+  wait: number,
+  options: { leading: boolean; trailing: boolean; maxWait?: number }
+): DebouncedFunction<T> {
+  wait = Math.max(0, Number(wait) || 0);
+  const { leading, trailing } = options;
+  const maxing = options.maxWait !== undefined;
+  const maxWait = maxing ? Math.max(Number(options.maxWait) || 0, wait) : 0;
+
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   let lastArgs: Parameters<T> | undefined;
   let lastThis: any;
   let result: ReturnType<T>;
+  let lastCallTime: number | undefined;
+  let lastInvokeTime = 0;
+  let hasInvoked = false;
 
-  const { leading = false, trailing = true } = options;
-
-  const invoke = () => {
-    if (lastArgs) {
-      result = fn.apply(lastThis, lastArgs);
-      lastArgs = undefined;
-      lastThis = undefined;
-    }
-  };
-
-  const debounced = function (this: any, ...args: Parameters<T>) {
-    lastArgs = args;
-    lastThis = this;
-
-    const shouldCallLeading = leading && !timeoutId;
-
-    if (timeoutId) {
-      clearTimeout(timeoutId);
-    }
-
-    if (shouldCallLeading) {
-      invoke();
-    }
-
-    timeoutId = setTimeout(() => {
-      if (trailing && !shouldCallLeading) {
-        invoke();
-      }
-      timeoutId = undefined;
-    }, wait);
-  } as DebouncedFunction<T>;
-
-  debounced.cancel = () => {
-    clearTimeout(timeoutId);
-    timeoutId = undefined;
+  const invoke = (time: number): ReturnType<T> => {
+    const args = lastArgs!;
+    const thisArg = lastThis;
     lastArgs = undefined;
     lastThis = undefined;
-  };
-
-  debounced.flush = () => {
-    if (timeoutId) {
-      clearTimeout(timeoutId);
-      invoke();
-    }
+    lastInvokeTime = time;
+    hasInvoked = true;
+    result = fn.apply(thisArg, args);
     return result;
   };
 
-  debounced.pending = () => {
-    return timeoutId !== undefined;
+  const shouldInvoke = (time: number): boolean => {
+    if (lastCallTime === undefined) return true;
+    const sinceLastCall = time - lastCallTime;
+    const sinceLastInvoke = time - lastInvokeTime;
+    return (
+      sinceLastCall >= wait || sinceLastCall < 0 || (maxing && sinceLastInvoke >= maxWait)
+    );
   };
+
+  const remainingWait = (time: number): number => {
+    const waitLeft = wait - (time - lastCallTime!);
+    return maxing ? Math.min(waitLeft, maxWait - (time - lastInvokeTime)) : waitLeft;
+  };
+
+  const trailingEdge = (time: number): ReturnType<T> => {
+    timeoutId = undefined;
+    if (trailing && lastArgs) {
+      return invoke(time);
+    }
+    lastArgs = undefined;
+    lastThis = undefined;
+    return result;
+  };
+
+  const timerExpired = (): void => {
+    const time = Date.now();
+    if (shouldInvoke(time)) {
+      trailingEdge(time);
+      return;
+    }
+    timeoutId = setTimeout(timerExpired, remainingWait(time));
+  };
+
+  const leadingEdge = (time: number): ReturnType<T> => {
+    // A trailing call that just ran counts as the leading call of this window,
+    // so the function never runs twice within `wait`.
+    const recentlyInvoked = hasInvoked && time - lastInvokeTime < wait;
+    if (!recentlyInvoked) {
+      lastInvokeTime = time;
+    }
+    timeoutId = setTimeout(timerExpired, wait);
+    return leading && !recentlyInvoked ? invoke(time) : result;
+  };
+
+  const debounced = function (this: any, ...args: Parameters<T>): ReturnType<T> {
+    const time = Date.now();
+    const isInvoking = shouldInvoke(time);
+
+    lastArgs = args;
+    // eslint-disable-next-line @typescript-eslint/no-this-alias -- forwarded to fn
+    lastThis = this;
+    lastCallTime = time;
+
+    if (isInvoking) {
+      if (timeoutId === undefined) {
+        return leadingEdge(time);
+      }
+      if (maxing) {
+        clearTimeout(timeoutId);
+        timeoutId = setTimeout(timerExpired, wait);
+        return invoke(time);
+      }
+    }
+    if (timeoutId === undefined) {
+      timeoutId = setTimeout(timerExpired, wait);
+    }
+    return result;
+  } as DebouncedFunction<T>;
+
+  debounced.cancel = () => {
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId);
+    }
+    timeoutId = undefined;
+    lastArgs = undefined;
+    lastThis = undefined;
+    lastCallTime = undefined;
+    lastInvokeTime = 0;
+    hasInvoked = false;
+  };
+
+  debounced.flush = () => {
+    if (timeoutId === undefined) {
+      return result;
+    }
+    clearTimeout(timeoutId);
+    return trailingEdge(Date.now());
+  };
+
+  debounced.pending = () => timeoutId !== undefined;
 
   return debounced;
 }
@@ -109,6 +198,8 @@ export function debounce<T extends (...args: any[]) => any>(
  * Throttle function execution.
  *
  * Ensures function is called at most once every `wait` milliseconds.
+ * By default the first call runs immediately (`leading`) and the latest
+ * arguments of later calls in the window run at its end (`trailing`).
  *
  * @param fn - Function to throttle
  * @param wait - Wait time in milliseconds
@@ -129,88 +220,26 @@ export function debounce<T extends (...args: any[]) => any>(
  * throttled.pending(); // Check if pending
  * ```
  */
-interface ThrottledFunction<T extends (...args: any[]) => any> {
+export interface ThrottledFunction<T extends (...args: any[]) => any> {
   (...args: Parameters<T>): ReturnType<T>;
+  /** Cancel a pending trailing call and reset the throttle window. */
   cancel: () => void;
+  /** Run a pending trailing call immediately and return its result. */
+  flush: () => ReturnType<T>;
+  /** True while a trailing call is scheduled or the throttle window is open. */
   pending: () => boolean;
 }
 
 export function throttle<T extends (...args: any[]) => any>(
   fn: T,
   wait: number,
-  options: { leading?: boolean; trailing?: boolean } = {}
+  options: ThrottleOptions = {}
 ): ThrottledFunction<T> {
-  const { leading = true, trailing = true } = options;
-  let lastCallTime = Date.now(); // Initialize to current time
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
-  let lastArgs: Parameters<T> | undefined;
-  let lastThis: any;
-  let firstCall = true;
-
-  const throttled = function (this: any, ...args: Parameters<T>) {
-    const now = Date.now();
-    const remaining = wait - (now - lastCallTime);
-
-    lastArgs = args;
-    lastThis = this;
-
-    if (firstCall) {
-      firstCall = false;
-      if (leading) {
-        // Execute immediately on first call
-        lastCallTime = now;
-        fn.apply(this, args);
-        lastArgs = undefined;
-        lastThis = undefined;
-      } else if (trailing) {
-        // Schedule trailing call
-        timeoutId = setTimeout(() => {
-          lastCallTime = Date.now();
-          if (lastArgs) {
-            fn.apply(lastThis, lastArgs);
-            lastArgs = undefined;
-            lastThis = undefined;
-          }
-          timeoutId = undefined;
-        }, wait);
-      }
-    } else if (remaining <= 0 || remaining > wait) {
-      // Leading edge after throttle period - execute immediately
-      if (timeoutId) {
-        clearTimeout(timeoutId);
-        timeoutId = undefined;
-      }
-
-      lastCallTime = now;
-      fn.apply(this, args);
-      lastArgs = undefined;
-      lastThis = undefined;
-    } else if (!timeoutId && trailing) {
-      // Trailing edge - schedule execution
-      timeoutId = setTimeout(() => {
-        lastCallTime = Date.now();
-        if (lastArgs) {
-          fn.apply(lastThis, lastArgs);
-          lastArgs = undefined;
-          lastThis = undefined;
-        }
-        timeoutId = undefined;
-      }, remaining);
-    }
-  } as ThrottledFunction<T>;
-
-  throttled.cancel = () => {
-    clearTimeout(timeoutId);
-    timeoutId = undefined;
-    lastArgs = undefined;
-    lastThis = undefined;
-  };
-
-  throttled.pending = () => {
-    return timeoutId !== undefined;
-  };
-
-  return throttled;
+  return createDebounced(fn, wait, {
+    leading: options.leading ?? true,
+    trailing: options.trailing ?? true,
+    maxWait: wait,
+  });
 }
 
 /**
@@ -307,7 +336,7 @@ export async function retry<T>(options: RetryOptions<T>): Promise<T> {
     }
   }
 
-  throw new MaxRetriesExceededError(attempts);
+  throw new MaxRetriesExceededError(attempts, lastError);
 }
 
 /**
