@@ -130,7 +130,8 @@ describe('Async Utilities', () => {
       const start = Date.now();
       await sleep(100);
       const elapsed = Date.now() - start;
-      expect(elapsed).toBeGreaterThanOrEqual(100);
+      // Node may fire a timer up to 1 ms early as measured by Date.now() (whole-ms clock)
+      expect(elapsed).toBeGreaterThanOrEqual(99);
     });
   });
 
