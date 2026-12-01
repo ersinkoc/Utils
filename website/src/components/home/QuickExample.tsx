@@ -4,19 +4,21 @@ const exampleCode = `import { get, set, groupBy, camelCase } from '@oxog/utils';
 
 // Object utilities
 const user = { name: 'Ersin', address: { city: 'Istanbul' } };
-const city = get(user, 'address.city'); // 'Istanbul'
-const updated = set(user, 'name', 'Ali'); // new object, immutable
+const city = get(user, 'address.city'); // => 'Istanbul'
+const updated = set(user, 'name', 'Ali'); // returns a new object
+updated.name; // => 'Ali'
+user.name; // => 'Ersin'
 
 // Array utilities
 const users = [
   { id: 1, name: 'Alice', role: 'admin' },
-  { id: 2, name: 'Bob', role: 'user' }
+  { id: 2, name: 'Bob', role: 'user' },
 ];
 const grouped = groupBy(users, 'role');
-// { admin: [{ id: 1, ... }], user: [{ id: 2, ... }] }
+// => { admin: [{ id: 1, name: 'Alice', role: 'admin' }], user: [{ id: 2, name: 'Bob', role: 'user' }] }
 
 // String utilities
-const slug = camelCase('hello-world'); // 'helloWorld'`;
+const key = camelCase('hello-world'); // => 'helloWorld'`;
 
 export function QuickExample() {
   return (

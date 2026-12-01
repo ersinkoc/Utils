@@ -4,169 +4,207 @@ import { CodeBlock } from '@/components/code/CodeBlock';
 const deepPluginCode = `import { cloneDeep, mergeDeep, isEqual, diff } from '@oxog/utils/deep';
 
 // Deep clone with circular reference support
-const original = { name: 'Alice' };
+const original: { name: string; self?: unknown } = { name: 'Alice' };
 original.self = original; // circular reference
-const cloned = cloneDeep(original); // works!
+const cloned = cloneDeep(original);
+cloned.self === cloned; // => true
 
-// Deep merge with prototype pollution protection
-const config = mergeDeep(
-  { a: { b: { c: 1 } } },
-  { a: { b: { d: 2 } } }
-);
-// { a: { b: { c: 1, d: 2 } } }
+// Deep merge (skips __proto__, constructor and prototype keys)
+const config = mergeDeep({ a: { b: { c: 1 } } }, { a: { b: { d: 2 } } });
+// => { a: { b: { c: 1, d: 2 } } }
 
 // Deep equality comparison
-isEqual({ a: [1, 2] }, { a: [1, 2] }); // true
+isEqual({ a: [1, 2] }, { a: [1, 2] }); // => true
+isEqual(new Map([['k', 1]]), new Map([['k', 1]])); // => true
 
-// Get differences between objects
-const changes = diff(oldState, newState);`;
+// Differences between two objects (nested value changes are reported as nested maps)
+const changes = diff({ user: { name: 'Ann', age: 30 } }, { user: { name: 'Ann', age: 31 }, role: 'admin' });
+// => { changed: { user: { age: { from: 30, to: 31 } } }, added: { role: 'admin' }, removed: {} }`;
 
 const asyncPluginCode = `import { debounce, throttle, retry, sleep, timeout } from '@oxog/utils/async';
 
-// Debounce with leading/trailing options
-const search = debounce(fn, 300, { leading: true });
+const fetchStatus = async () => {
+  const response = await fetch('https://api.example.com/status');
+  return response.json();
+};
+
+// Debounce with leading/trailing/maxWait options
+const search = debounce((query: string) => console.log('search', query), 300, { leading: true });
+search('a'); // runs immediately (leading edge)
+search.cancel(); // drop any pending trailing call
 
 // Throttle API calls
-const update = throttle(fn, 1000);
+const update = throttle(() => fetchStatus(), 1000);
 
 // Retry with backoff
 const result = await retry({
-  fn: () => fetchAPI(),
+  fn: fetchStatus,
   attempts: 3,
   delay: 1000,
-  backoff: 'exponential'
+  backoff: 'exponential',
 });
 
-// Add timeout to any promise
-const data = await timeout(fetchAPI(), 5000);
+// Add a timeout to any promise (rejects with TimeoutError)
+const data = await timeout(fetchStatus(), 5000);
 
 // Sleep utility
 await sleep(1000);`;
 
-const guardPluginCode = `import {
-  isEmpty, isNil, isPlainObject, isArray,
-  isString, isNumber, isFunction, isDate
-} from '@oxog/utils/guard';
+const guardPluginCode = `import { isEmpty, isNil, isPlainObject, isString, isNumber, isDate } from '@oxog/utils/guard';
 
-// Check if collection is empty
-isEmpty([]);           // true
-isEmpty({});           // true
-isEmpty('');           // true
-isEmpty([1]);          // false
+// Check if a collection (array, object, Map, Set) is empty
+isEmpty([]); // => true
+isEmpty({}); // => true
+isEmpty(new Map()); // => true
+isEmpty([1]); // => false
+// Strings are not collections
+isEmpty(''); // => false
 
 // Check for null/undefined
-isNil(null);           // true
-isNil(undefined);      // true
-isNil(0);              // false
+isNil(null); // => true
+isNil(undefined); // => true
+isNil(0); // => false
 
-// Type guards with TypeScript narrowing
-if (isString(value)) {
-  // value is typed as string here
-  console.log(value.toUpperCase());
+isPlainObject({ a: 1 }); // => true
+isPlainObject(new Date()); // => false
+isNumber(NaN); // => false
+isDate(new Date('invalid')); // => false
+
+// Type guards narrow the type
+function describe(value: unknown): string {
+  if (isString(value)) {
+    return value.toUpperCase(); // value: string
+  }
+  if (isNumber(value)) {
+    return value.toFixed(2); // value: number (never NaN)
+  }
+  return 'other';
 }
 
-if (isNumber(value)) {
-  // value is typed as number (excludes NaN)
-  console.log(value.toFixed(2));
-}`;
+describe('ok'); // => 'OK'
+describe(3); // => '3.00'`;
 
 const transformPluginCode = `import { mapKeys, mapValues, invert, compose, pipe, flip } from '@oxog/utils/transform';
+import { snakeCase } from '@oxog/utils';
 
 // Transform object keys
 const obj = { firstName: 'John', lastName: 'Doe' };
-const snaked = mapKeys(obj, (key) => snakeCase(key));
-// { first_name: 'John', last_name: 'Doe' }
+const snaked = mapKeys(obj, (key) => snakeCase(String(key)));
+// => { first_name: 'John', last_name: 'Doe' }
 
 // Transform object values
-const prices = { apple: 1, banana: 2 };
-const withTax = mapValues(prices, (v) => v * 1.2);
-// { apple: 1.2, banana: 2.4 }
+const prices = { apple: 10, banana: 20 };
+const doubled = mapValues(prices, (v) => v * 2); // => { apple: 20, banana: 40 }
 
 // Invert keys and values
-const codes = { a: 1, b: 2 };
-invert(codes); // { 1: 'a', 2: 'b' }
+invert({ a: 1, b: 2 }); // => { 1: 'a', 2: 'b' }
 
 // Function composition (right-to-left)
-const process = compose(format, validate, parse);
-const result = process(input);
+const trim = (s: string) => s.trim();
+const upper = (s: string) => s.toUpperCase();
+const exclaim = (s: string) => \`\${s}!\`;
+
+const shout = compose<string>(exclaim, upper, trim);
+shout('  hello '); // => 'HELLO!'
 
 // Pipeline (left-to-right)
-const pipeline = pipe(parse, validate, format);
-const result = pipeline(input);`;
+const shout2 = pipe<string>(trim, upper, exclaim);
+shout2('  hello '); // => 'HELLO!'
+
+// Flip the first two arguments
+const divide = (a: number, b: number) => a / b;
+flip(divide)(2, 10); // => 5`;
 
 const kernelPluginCode = `import { Kernel, type Plugin, type PluginState } from '@oxog/utils';
 
 // Define your application context
 interface AppContext {
-  db: Database;
-  cache: CacheService;
+  db: { connect(): Promise<void>; close(): Promise<void> };
+  log: string[];
 }
 
-// Create kernel with initial context
-const kernel = new Kernel<AppContext>({
-  context: { db: myDatabase, cache: myCache }
-});
-
-// Define a plugin
-const loggerPlugin: Plugin<AppContext> = {
-  name: 'logger',
-  version: '1.0.0',
-  dependencies: [], // optional dependencies
-  install: (kernel) => {
-    // Called immediately when registered
-    console.log('Logger plugin installed');
-  },
-  onInit: async (ctx) => {
-    // Called during kernel.init() - can be async
-    await ctx.db.connect();
-  },
-  onDestroy: async () => {
-    // Called on unregister - cleanup resources
-  },
-  onError: (error) => {
-    // Handle plugin-specific errors
-  }
+const db = {
+  connect: async () => {},
+  close: async () => {},
 };
 
-// Register and initialize
-kernel.register(loggerPlugin);
+// Create kernel with initial context
+const kernel = new Kernel<AppContext>({ context: { db, log: [] } });
+
+// Define a plugin
+const databasePlugin: Plugin<AppContext> = {
+  name: 'database',
+  version: '1.0.0',
+  install(k) {
+    // Called immediately when registered
+  },
+  async onInit(ctx) {
+    // Called during kernel.init() - can be async
+    await ctx.db.connect();
+    ctx.log.push('database ready');
+  },
+  async onDestroy() {
+    // Called on unregister/destroy - clean up resources
+    await db.close();
+  },
+  onError(error) {
+    // Called when this plugin's onInit fails
+    console.error(error);
+  },
+};
+
+const auditPlugin: Plugin<AppContext> = {
+  name: 'audit',
+  version: '1.0.0',
+  dependencies: ['database'], // initialized after "database"
+  install() {},
+  onInit(ctx) {
+    ctx.log.push('audit ready');
+  },
+};
+
+// Register dependencies first, then initialize (onInit runs in dependency order)
+kernel.register(databasePlugin);
+kernel.register(auditPlugin);
 await kernel.init();
+kernel.getContext().log; // => ['database ready', 'audit ready']
 
 // Check plugin state
-const state: PluginState = kernel.getPluginState('logger');
-// 'registered' | 'initializing' | 'active' | 'error' | 'destroyed'
+const state: PluginState | undefined = kernel.getPluginState('database'); // => 'active'
 
-// Late registration (auto-initialized if kernel is ready)
-kernel.register(anotherPlugin); // onInit called automatically
+// Kernel events
+kernel.on('user:login', (name: string) => console.log(\`\${name} logged in\`));
+kernel.emit('user:login', 'ersin');
 
-// Scoped event bus (auto-cleanup on unregister)
-const bus = kernel.getScopedEventBus('logger');
-bus.on('user:login', handler); // Removed when plugin unregistered
+// Scoped event bus for a plugin (listeners are removed when it is unregistered)
+const bus = kernel.getScopedEventBus('audit');
+bus?.on('user:login', (name: string) => console.log(\`audit: \${name}\`));
 
 // Cleanup
-await kernel.unregister('logger'); // async, calls onDestroy
-await kernel.destroy(); // destroys all plugins`;
+await kernel.unregister('audit'); // async, calls onDestroy
+await kernel.destroy(); // destroys all remaining plugins
+kernel.getState(); // => 'destroyed'`;
 
 const plugins = [
   {
     id: 'deep',
     name: 'Deep Operations',
     import: '@oxog/utils/deep',
-    description: 'Deep clone, merge, equality comparison, and diff operations with circular reference support.',
+    description: 'Deep clone, merge, equality comparison and diff, with circular reference support.',
     code: deepPluginCode,
   },
   {
     id: 'async',
     name: 'Async Utilities',
     import: '@oxog/utils/async',
-    description: 'Debounce, throttle, retry with backoff, timeout, and sleep utilities for async operations.',
+    description: 'Debounce, throttle, retry with backoff, timeout and sleep.',
     code: asyncPluginCode,
   },
   {
     id: 'guard',
     name: 'Type Guards',
     import: '@oxog/utils/guard',
-    description: 'Type guard functions for runtime type checking with full TypeScript support.',
+    description: 'Runtime type checks that narrow types in TypeScript.',
     code: guardPluginCode,
   },
   {
@@ -231,8 +269,8 @@ export default function Plugins() {
             <ul className="list-disc list-inside text-muted-foreground space-y-2">
               <li><strong>Core package:</strong> Essential utilities always available</li>
               <li><strong>Optional plugins:</strong> Import separately as needed</li>
-              <li><strong>No side effects:</strong> Pure functions, no global state</li>
-              <li><strong>Independent:</strong> Plugins don't depend on each other</li>
+              <li><strong>No side effects:</strong> Importing a module does not change global state</li>
+              <li><strong>Shared errors:</strong> Error classes are shared between entry points, so <code>instanceof</code> works across them</li>
             </ul>
           </section>
         </div>

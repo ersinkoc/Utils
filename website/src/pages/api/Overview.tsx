@@ -2,13 +2,13 @@ import { Sidebar } from '@/components/layout/Sidebar';
 import { CodeBlock } from '@/components/code/CodeBlock';
 
 const objectFunctions = [
-  { name: 'get(obj, path, defaultValue?)', description: 'Safe nested property access with type inference' },
-  { name: 'set(obj, path, value)', description: 'Immutable property setter' },
+  { name: 'get(obj, path, defaultValue?)', description: 'Safe nested property access with dot and bracket paths' },
+  { name: 'set(obj, path, value)', description: 'Immutable property setter (returns a new object)' },
   { name: 'setMut(obj, path, value)', description: 'Mutable property setter' },
-  { name: 'has(obj, path)', description: 'Check if path exists in object' },
+  { name: 'has(obj, path)', description: 'Check if a path exists (own properties only)' },
   { name: 'pick(obj, keys)', description: 'Create object with specified keys' },
   { name: 'omit(obj, keys)', description: 'Create object excluding specified keys' },
-  { name: 'merge(target, ...sources)', description: 'Safe shallow merge with prototype pollution protection' },
+  { name: 'merge(target, ...sources)', description: 'Shallow merge into a new object; skips __proto__, constructor and prototype keys' },
   { name: 'keys(obj)', description: 'Type-safe Object.keys()' },
   { name: 'values(obj)', description: 'Type-safe Object.values()' },
   { name: 'entries(obj)', description: 'Type-safe Object.entries()' },
@@ -17,15 +17,15 @@ const objectFunctions = [
 
 const arrayFunctions = [
   { name: 'groupBy(arr, key)', description: 'Group array items by property or function' },
-  { name: 'keyBy(arr, key)', description: 'Index array by property value' },
+  { name: 'keyBy(arr, key)', description: 'Index array by property or function' },
   { name: 'chunk(arr, size)', description: 'Split array into chunks' },
   { name: 'uniq(arr)', description: 'Remove duplicate values' },
-  { name: 'uniqBy(arr, key)', description: 'Remove duplicates by key' },
-  { name: 'flatten(arr, depth?)', description: 'Flatten nested arrays' },
+  { name: 'uniqBy(arr, key)', description: 'Remove duplicates by property or function' },
+  { name: 'flatten(arr, depth?)', description: 'Flatten nested arrays (default depth: 1)' },
   { name: 'compact(arr)', description: 'Remove falsy values' },
-  { name: 'first(arr, n?)', description: 'Get first n elements' },
-  { name: 'last(arr, n?)', description: 'Get last n elements' },
-  { name: 'sample(arr, n?)', description: 'Get random sample(s)' },
+  { name: 'first(arr, n?)', description: 'First element, or an array of the first n elements' },
+  { name: 'last(arr, n?)', description: 'Last element, or an array of the last n elements' },
+  { name: 'sample(arr, n?)', description: 'Array of n random elements (default: 1)' },
 ];
 
 const stringFunctions = [
@@ -34,9 +34,9 @@ const stringFunctions = [
   { name: 'snakeCase(str)', description: 'Convert to snake_case' },
   { name: 'pascalCase(str)', description: 'Convert to PascalCase' },
   { name: 'capitalize(str)', description: 'Capitalize first letter' },
-  { name: 'truncate(str, length, suffix?)', description: 'Truncate string to length' },
-  { name: 'slugify(str)', description: 'URL-safe slug with Turkish/Unicode support' },
-  { name: 'template(str, data)', description: 'String interpolation with {{variable}}' },
+  { name: 'truncate(str, length, suffix?)', description: "Keep the first length characters and append suffix (default: '...')" },
+  { name: 'slugify(str)', description: 'URL-safe slug; transliterates Turkish, Cyrillic, Greek and accented letters' },
+  { name: 'template(str, data)', description: 'Replace {{key}} and {{nested.key}} placeholders' },
 ];
 
 const getExample = `import { get } from '@oxog/utils';
@@ -44,24 +44,24 @@ const getExample = `import { get } from '@oxog/utils';
 interface User {
   profile?: {
     name: string;
+    tags: string[];
     settings?: {
       theme: 'light' | 'dark';
     };
   };
 }
 
-const user: User = { profile: { name: 'Ersin' } };
+const user: User = { profile: { name: 'Ersin', tags: ['admin', 'dev'] } };
 
-// TypeScript infers return type automatically
-const theme = get(user, 'profile.settings.theme');
-// Type: 'light' | 'dark' | undefined
+get(user, 'profile.name'); // => 'Ersin'
+get(user, 'profile.tags[1]'); // => 'dev'
+get(user, 'profile.settings.theme'); // => undefined
 
-const name = get(user, 'profile.name');
-// Type: string | undefined
+// The default value is returned when the path does not exist
+get(user, 'profile.settings.theme', 'light'); // => 'light'
 
-// With default value
-const defaultTheme = get(user, 'profile.settings.theme', 'light');
-// Type: 'light' | 'dark'`;
+// get() returns \`any\`: annotate the variable when you want a specific type
+const theme: 'light' | 'dark' = get(user, 'profile.settings.theme', 'light');`;
 
 export default function APIOverview() {
   return (
@@ -73,7 +73,7 @@ export default function APIOverview() {
           <div className="mb-8">
             <h1 className="text-4xl font-bold mb-2">API Reference</h1>
             <p className="text-xl text-muted-foreground">
-              Complete reference for all @oxog/utils functions.
+              Core functions exported from @oxog/utils. The optional helpers are listed on the Plugins page.
             </p>
           </div>
 
@@ -160,9 +160,10 @@ export default function APIOverview() {
 
           {/* Example */}
           <section className="mb-12">
-            <h2 className="text-2xl font-semibold mb-4">Example: Type-Safe get()</h2>
+            <h2 className="text-2xl font-semibold mb-4">Example: get()</h2>
             <p className="text-muted-foreground mb-4">
-              The get() function provides type-safe nested property access with automatic type inference:
+              get() reads nested values with dot and bracket paths and never throws on missing
+              segments. Its return type is any, so annotate the result where you need a specific type:
             </p>
             <CodeBlock code={getExample} language="typescript" filename="example.ts" />
           </section>

@@ -8,15 +8,17 @@ const requirementsCode = `{
   }
 }`;
 
-const esmCode = `import { get, set, merge } from '@oxog/utils';
+const esmCode = `import { get, set } from '@oxog/utils';
 
 const user = { name: 'Ersin' };
-const updated = set(user, 'name', 'Ali');`;
+const updated = set(user, 'name', 'Ali');
+get(updated, 'name'); // => 'Ali'`;
 
-const cjsCode = `const { get, set, merge } = require('@oxog/utils');
+const cjsCode = `const { get, set } = require('@oxog/utils');
 
 const user = { name: 'Ersin' };
-const updated = set(user, 'name', 'Ali');`;
+const updated = set(user, 'name', 'Ali');
+get(updated, 'name'); // => 'Ali'`;
 
 export default function Installation() {
   return (
@@ -54,14 +56,15 @@ export default function Installation() {
 
       <h2 className="text-2xl font-semibold mt-8 mb-4">TypeScript</h2>
       <p className="text-muted-foreground mb-4">
-        TypeScript definitions are included out of the box. No additional @types packages needed.
-        The library is written in TypeScript and provides full type inference.
+        TypeScript definitions are included out of the box for both ESM and CommonJS. No additional
+        @types packages are needed.
       </p>
 
       <h2 className="text-2xl font-semibold mt-8 mb-4">Bundle Size</h2>
       <p className="text-muted-foreground mb-4">
-        The library is fully tree-shakeable. Only the functions you import will be included
-        in your final bundle. Each function is independently importable.
+        The package is marked <code>sideEffects: false</code>, so bundlers can drop functions you
+        don't import. The optional helpers live in separate entry points (<code>@oxog/utils/deep</code>,{' '}
+        <code>/async</code>, <code>/guard</code>, <code>/transform</code>).
       </p>
     </DocsLayout>
   );

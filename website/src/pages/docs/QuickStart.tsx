@@ -1,95 +1,105 @@
 import { DocsLayout } from './DocsLayout';
 import { CodeBlock } from '@/components/code/CodeBlock';
 
-const objectExample = `import { get, set, pick, omit, merge } from '@oxog/utils';
+const objectExample = `import { get, set, has, pick, omit, merge } from '@oxog/utils';
 
 const user = {
   name: 'Ersin',
   address: {
     city: 'Istanbul',
-    country: 'Turkey'
-  }
+    country: 'Turkey',
+  },
 };
 
 // Safe nested property access
-const city = get(user, 'address.city'); // 'Istanbul'
-const zip = get(user, 'address.zip', 'N/A'); // 'N/A' (default value)
+const city = get(user, 'address.city'); // => 'Istanbul'
+const zip = get(user, 'address.zip', 'N/A'); // => 'N/A'
+has(user, 'address.country'); // => true
 
-// Immutable updates
+// Immutable updates: set() returns a new object
 const updated = set(user, 'address.city', 'Ankara');
-// user.address.city is still 'Istanbul'
-// updated.address.city is 'Ankara'
+user.address.city; // => 'Istanbul'
+updated.address.city; // => 'Ankara'
 
 // Pick specific keys
-const picked = pick(user, ['name']); // { name: 'Ersin' }
+const picked = pick(user, ['name']); // => { name: 'Ersin' }
 
 // Omit specific keys
-const omitted = omit(user, ['address']); // { name: 'Ersin' }
+const omitted = omit(user, ['address']); // => { name: 'Ersin' }
 
-// Safe merge with prototype pollution protection
-const merged = merge({}, user, { email: 'ersin@example.com' });`;
+// Shallow merge that skips __proto__, constructor and prototype keys
+const merged = merge({ role: 'user' }, { name: 'Ersin' }); // => { role: 'user', name: 'Ersin' }`;
 
-const arrayExample = `import { groupBy, chunk, uniq, flatten, compact } from '@oxog/utils';
+const arrayExample = `import { groupBy, chunk, uniq, flatten, compact, first, last } from '@oxog/utils';
 
 const users = [
   { id: 1, name: 'Alice', role: 'admin' },
   { id: 2, name: 'Bob', role: 'user' },
-  { id: 3, name: 'Charlie', role: 'admin' }
+  { id: 3, name: 'Charlie', role: 'admin' },
 ];
 
 // Group by property
 const byRole = groupBy(users, 'role');
-// { admin: [Alice, Charlie], user: [Bob] }
+Object.keys(byRole); // => ['admin', 'user']
+byRole.admin.map((u) => u.name); // => ['Alice', 'Charlie']
 
 // Chunk array
-const chunks = chunk([1, 2, 3, 4, 5], 2);
-// [[1, 2], [3, 4], [5]]
+const chunks = chunk([1, 2, 3, 4, 5], 2); // => [[1, 2], [3, 4], [5]]
 
 // Remove duplicates
-const unique = uniq([1, 2, 2, 3, 3, 3]);
-// [1, 2, 3]
+const unique = uniq([1, 2, 2, 3, 3, 3]); // => [1, 2, 3]
 
-// Flatten nested arrays
-const flat = flatten([[1, 2], [3, [4, 5]]]);
-// [1, 2, 3, [4, 5]]
+// Flatten one level (pass a depth for more)
+const flat = flatten([[1, 2], [3, [4, 5]]]); // => [1, 2, 3, [4, 5]]
+const flatAll = flatten([[1, 2], [3, [4, 5]]], Infinity); // => [1, 2, 3, 4, 5]
 
 // Remove falsy values
-const compacted = compact([0, 1, false, 2, '', 3, null]);
-// [1, 2, 3]`;
+const compacted = compact([0, 1, false, 2, '', 3, null]); // => [1, 2, 3]
 
-const stringExample = `import { camelCase, kebabCase, snakeCase, slugify, template } from '@oxog/utils';
+// First and last elements
+first([1, 2, 3]); // => 1
+last([1, 2, 3], 2); // => [2, 3]`;
+
+const stringExample = `import { camelCase, kebabCase, snakeCase, pascalCase, truncate, slugify, template } from '@oxog/utils';
 
 // Case conversions
-camelCase('hello-world');     // 'helloWorld'
-kebabCase('helloWorld');      // 'hello-world'
-snakeCase('helloWorld');      // 'hello_world'
+camelCase('hello-world'); // => 'helloWorld'
+kebabCase('helloWorld'); // => 'hello-world'
+snakeCase('helloWorld'); // => 'hello_world'
+pascalCase('hello world'); // => 'HelloWorld'
 
-// URL-safe slugs (supports Turkish/Unicode)
-slugify('Merhaba Dunya!');    // 'merhaba-dunya'
-slugify('Hello World 123');   // 'hello-world-123'
+// URL-safe slugs (transliterates Turkish, Cyrillic and Greek letters)
+slugify('Merhaba Dünya!'); // => 'merhaba-dunya'
+slugify('Hello World 123'); // => 'hello-world-123'
+
+// Truncate with a suffix
+truncate('Hello World', 5); // => 'Hello...'
+truncate('Hello World', 5, ' [more]'); // => 'Hello [more]'
 
 // String interpolation
-const greeting = template('Hello, {{name}}!', { name: 'Ersin' });
-// 'Hello, Ersin!'`;
+const greeting = template('Hello, {{name}}!', { name: 'Ersin' }); // => 'Hello, Ersin!'`;
 
 const asyncExample = `import { debounce, throttle, retry, sleep } from '@oxog/utils/async';
 
-// Debounce
-const debouncedSearch = debounce(async (query: string) => {
-  return await searchAPI(query);
-}, 300);
+// Debounce: runs once, 300ms after the last call
+const saveDraft = debounce((text: string) => console.log('saving', text), 300);
+saveDraft('a');
+saveDraft('ab'); // only 'ab' is saved
 
-// Throttle
-const throttledUpdate = throttle(async () => {
-  await updateMetrics();
-}, 1000);
+// Throttle: at most once per second
+const reportProgress = throttle((percent: number) => console.log(\`\${percent}%\`), 1000);
+reportProgress(10);
 
-// Retry with exponential backoff
+// Retry with exponential backoff (waits 1s, then 2s between attempts)
 const data = await retry({
-  fn: () => fetch('https://api.example.com/data'),
+  fn: async () => {
+    const response = await fetch('https://api.example.com/data');
+    if (!response.ok) throw new Error(\`HTTP \${response.status}\`);
+    return response.json();
+  },
   attempts: 3,
   delay: 1000,
-  backoff: 'exponential'
+  backoff: 'exponential',
 });
 
 // Sleep

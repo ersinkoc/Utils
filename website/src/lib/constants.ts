@@ -53,33 +53,33 @@ export const FEATURES = [
   {
     icon: 'Shield',
     title: 'Type-Safe',
-    description: 'Full TypeScript support with automatic type inference.',
+    description: 'Written in TypeScript with declarations for ESM and CommonJS, plus narrowing type guards.',
   },
   {
     icon: 'TreeDeciduous',
     title: 'Tree-Shakeable',
-    description: 'Import only what you need. Optimized bundle size.',
+    description: 'Side-effect-free ESM with separate entry points for the optional plugins.',
   },
   {
     icon: 'Lock',
     title: 'Secure',
-    description: 'Built-in prototype pollution protection.',
+    description: 'Path and merge helpers reject or skip __proto__, constructor and prototype keys.',
   },
   {
     icon: 'Zap',
-    title: 'Performant',
-    description: 'Immutable by default. Optimized for Node.js backends.',
+    title: 'Immutable by Default',
+    description: 'set(), merge() and the deep helpers return new objects; setMut() is the explicit mutable variant.',
   },
   {
     icon: 'TestTube',
     title: 'Well-Tested',
-    description: '247 tests with 100% success rate and 98%+ coverage.',
+    description: '336 tests with 100% line and 98.9% branch coverage (v1.1.0).',
   },
 ];
 
 export const STATS = [
   { label: 'Zero', sublabel: 'Dependencies' },
-  { label: '247', sublabel: 'Tests Passed' },
-  { label: '98%+', sublabel: 'Coverage' },
+  { label: '336', sublabel: 'Tests' },
+  { label: '100%', sublabel: 'Line Coverage' },
   { label: '100%', sublabel: 'TypeScript' },
 ];
