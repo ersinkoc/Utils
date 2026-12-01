@@ -1,4 +1,4 @@
-import { describe, it, expect, jest } from '@jest/globals';
+import { describe, it, expect, vi } from 'vitest';
 import { Kernel } from '../src/kernel.js';
 import type { Plugin } from '../src/types.js';
 import {
@@ -67,7 +67,7 @@ describe('Kernel', () => {
 
   it('should call install on registration', () => {
     const kernel = new Kernel();
-    const installSpy = jest.fn();
+    const installSpy = vi.fn();
     const plugin: Plugin = {
       name: 'test-plugin',
       version: '1.0.0',
@@ -94,8 +94,8 @@ describe('Kernel', () => {
 
   it('should initialize all plugins', async () => {
     const kernel = new Kernel();
-    const onInitSpy1 = jest.fn();
-    const onInitSpy2 = jest.fn();
+    const onInitSpy1 = vi.fn();
+    const onInitSpy2 = vi.fn();
 
     const plugin1: Plugin = {
       name: 'plugin1',
@@ -120,7 +120,7 @@ describe('Kernel', () => {
 
   it('should call onError on init error', async () => {
     const kernel = new Kernel();
-    const onErrorSpy = jest.fn();
+    const onErrorSpy = vi.fn();
     const error = new Error('Init failed');
 
     const plugin: Plugin = {
@@ -140,7 +140,7 @@ describe('Kernel', () => {
 
   it('should unregister a plugin', async () => {
     const kernel = new Kernel();
-    const onDestroySpy = jest.fn();
+    const onDestroySpy = vi.fn();
     const plugin: Plugin = {
       name: 'test-plugin',
       version: '1.0.0',
@@ -198,7 +198,7 @@ describe('Kernel', () => {
 
   it('should manage event listeners', () => {
     const kernel = new Kernel();
-    const handler = jest.fn();
+    const handler = vi.fn();
 
     kernel.on('test-event', handler);
     kernel.emit('test-event', 'data');
@@ -243,8 +243,8 @@ describe('Kernel', () => {
 
   it('should destroy all plugins', async () => {
     const kernel = new Kernel();
-    const onDestroySpy1 = jest.fn();
-    const onDestroySpy2 = jest.fn();
+    const onDestroySpy1 = vi.fn();
+    const onDestroySpy2 = vi.fn();
 
     const plugin1: Plugin = {
       name: 'plugin1',
@@ -270,7 +270,7 @@ describe('Kernel', () => {
 
   it('should emit plugin:registered event', () => {
     const kernel = new Kernel();
-    const handler = jest.fn();
+    const handler = vi.fn();
 
     kernel.on('plugin:registered', handler);
     kernel.register({
@@ -289,7 +289,7 @@ describe('Kernel', () => {
 
   it('should emit kernel:initialized event', async () => {
     const kernel = new Kernel();
-    const handler = jest.fn();
+    const handler = vi.fn();
 
     kernel.on('kernel:initialized', handler);
     kernel.register({
@@ -304,7 +304,7 @@ describe('Kernel', () => {
 
   it('should emit plugin:unregistered event', async () => {
     const kernel = new Kernel();
-    const handler = jest.fn();
+    const handler = vi.fn();
 
     kernel.on('plugin:unregistered', handler);
     kernel.register({
@@ -350,8 +350,8 @@ describe('Kernel', () => {
 
   it('should rollback on init failure', async () => {
     const kernel = new Kernel();
-    const onDestroySpy1 = jest.fn();
-    const onDestroySpy2 = jest.fn();
+    const onDestroySpy1 = vi.fn();
+    const onDestroySpy2 = vi.fn();
 
     const plugin1: Plugin = {
       name: 'plugin1',
@@ -396,7 +396,7 @@ describe('Kernel', () => {
 
   it('should auto-initialize late-registered plugins', async () => {
     const kernel = new Kernel();
-    const onInitSpy = jest.fn();
+    const onInitSpy = vi.fn();
 
     // Initialize kernel first
     await kernel.init();
@@ -443,7 +443,7 @@ describe('Kernel', () => {
 
   it('should handle multiple init calls', async () => {
     const kernel = new Kernel();
-    const onInitSpy = jest.fn();
+    const onInitSpy = vi.fn();
 
     const plugin: Plugin = {
       name: 'test-plugin',
@@ -548,7 +548,7 @@ describe('Kernel', () => {
 
   it('should handle destroy errors gracefully', async () => {
     const kernel = new Kernel();
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     const plugin: Plugin = {
       name: 'error-plugin',
@@ -578,7 +578,7 @@ describe('Kernel', () => {
 
   it('should skip already initialized plugins', async () => {
     const kernel = new Kernel();
-    const onInitSpy = jest.fn();
+    const onInitSpy = vi.fn();
 
     const plugin: Plugin = {
       name: 'test-plugin',
@@ -596,7 +596,7 @@ describe('Kernel', () => {
 
   it('should handle late registration init error', async () => {
     const kernel = new Kernel();
-    const onErrorHandler = jest.fn();
+    const onErrorHandler = vi.fn();
 
     await kernel.init();
 
@@ -644,7 +644,7 @@ describe('Kernel', () => {
 
   it('should handle rollback error logging', async () => {
     const kernel = new Kernel();
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     const plugin1: Plugin = {
       name: 'plugin1',

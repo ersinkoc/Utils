@@ -2,7 +2,7 @@
  * README / JSDoc examples, compiled by `npm run typecheck` (tsconfig.test.json)
  * and executed here. Several of them did not compile or behave as documented in 1.0.1.
  */
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 import {
   get,
   set,

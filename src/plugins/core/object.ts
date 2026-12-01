@@ -118,7 +118,7 @@ export function set<T, P extends string>(obj: T, path: P, value: any): T {
   }
 
   const deepSet = (current: any, index: number): any => {
-    const { key } = segments[index];
+    const { key } = segments[index]!;
     const copy: any = Array.isArray(current) ? current.slice() : { ...current };
 
     if (index === segments.length - 1) {
@@ -128,7 +128,7 @@ export function set<T, P extends string>(obj: T, path: P, value: any): T {
 
     const next = current[key];
     const child =
-      next != null && typeof next === 'object' ? next : segments[index + 1].index ? [] : {};
+      next != null && typeof next === 'object' ? next : segments[index + 1]!.index ? [] : {};
     copy[key] = deepSet(child, index + 1);
     return copy;
   };
@@ -175,14 +175,14 @@ export function setMut<T, P extends string>(obj: T, path: P, value: any): T {
   let current: any = obj;
 
   for (let i = 0; i < segments.length - 1; i++) {
-    const { key } = segments[i];
+    const { key } = segments[i]!;
     if (current[key] == null || typeof current[key] !== 'object') {
-      current[key] = segments[i + 1].index ? [] : {};
+      current[key] = segments[i + 1]!.index ? [] : {};
     }
     current = current[key];
   }
 
-  current[segments[segments.length - 1].key] = value;
+  current[segments[segments.length - 1]!.key] = value;
   return obj;
 }
 
@@ -281,7 +281,7 @@ export function omit<T extends object, K extends keyof T>(
     delete (result as any)[key];
   }
 
-  return result as Omit<T, K>;
+  return result;
 }
 
 /**
@@ -416,5 +416,5 @@ export function entries<T extends object>(obj: T): Array<[keyof T, T[keyof T]]> 
 export function fromEntries<V>(
   entries: Iterable<[PropertyKey, V]>
 ): Record<string, V> {
-  return Object.fromEntries(entries) as Record<string, V>;
+  return Object.fromEntries(entries);
 }

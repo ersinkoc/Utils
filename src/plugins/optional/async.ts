@@ -1,4 +1,4 @@
-import { DebounceOptions, RetryOptions, ThrottleOptions } from '../../types.js';
+import { type DebounceOptions, type RetryOptions, type ThrottleOptions } from '../../types.js';
 import { TimeoutError, MaxRetriesExceededError } from '../../errors.js';
 
 export interface DebouncedFunction<T extends (...args: any[]) => any> {
@@ -379,7 +379,7 @@ export function timeout<T>(promise: Promise<T>, ms: number): Promise<T> {
         clearTimeout(timer);
         resolve(value);
       },
-      (error) => {
+      (error: unknown) => {
         clearTimeout(timer);
         reject(error);
       }

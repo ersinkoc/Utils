@@ -3,7 +3,11 @@
   "compilerOptions": {
     "rootDir": ".",
     "noEmit": true,
-    "types": ["node", "jest"]
+    "types": ["node"],
+    // The type-level regression tests assert the declared types as written for
+    // 1.x (e.g. `result.changed.user` is `DiffChange | DiffChangeMap`), without
+    // the `| undefined` this option adds to index access.
+    "noUncheckedIndexedAccess": false
   },
   "include": ["src/**/*", "__tests__/**/*"],
   "exclude": ["node_modules", "dist", "website", "examples"]

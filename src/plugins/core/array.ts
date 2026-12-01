@@ -40,7 +40,7 @@ export function groupBy<T, K extends keyof T>(
   for (const item of arr) {
     const groupKey = typeof key === 'function' ? key(item) : String(item[key]);
     if (hasOwn(result, groupKey)) {
-      result[groupKey].push(item);
+      result[groupKey]!.push(item);
     } else {
       assignOwn(result, groupKey, [item]);
     }
@@ -243,7 +243,7 @@ export function flatten<T>(arr: T[], depth = 1): any[] {
  * ```
  */
 export function compact<T>(arr: T[]): T[] {
-  return arr.filter(Boolean) as T[];
+  return arr.filter(Boolean);
 }
 
 /**
@@ -342,7 +342,7 @@ export function sample<T>(arr: T[], n = 1): T[] {
   const shuffled: T[] = [...arr];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
   }
 
   return shuffled.slice(0, n);

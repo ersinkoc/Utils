@@ -1,4 +1,4 @@
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 import { cloneDeep, mergeDeep, isEqual, diff } from '../src/plugins/optional/deep.js';
 
 describe('Deep Utilities', () => {

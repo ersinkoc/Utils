@@ -1,4 +1,4 @@
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 import {
   mapKeys,
   mapValues,
@@ -21,7 +21,8 @@ describe('Transform Utilities', () => {
     });
 
     it('should handle empty object', () => {
-      expect(mapKeys({} as Record<string, number>, (key) => key.toUpperCase())).toEqual({});
+      const empty: Record<string, number> = {};
+      expect(mapKeys(empty, (key) => key.toUpperCase())).toEqual({});
     });
   });
 

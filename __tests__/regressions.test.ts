@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { get, set, setMut, has, merge } from '../src/plugins/core/object.js';
 import { groupBy, keyBy, chunk, first, last, sample, uniqBy } from '../src/plugins/core/array.js';
 import { slugify, truncate, template } from '../src/plugins/core/string.js';
@@ -382,28 +382,28 @@ describe('diff', () => {
 
 describe('debounce', () => {
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
   });
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('flush() clears the pending state', () => {
-    const fn = jest.fn(() => 1);
+    const fn = vi.fn(() => 1);
     const d = debounce(fn, 50);
     d();
     expect(d.flush()).toBe(1);
     expect(d.pending()).toBe(false);
-    jest.advanceTimersByTime(100);
+    vi.advanceTimersByTime(100);
     expect(fn).toHaveBeenCalledTimes(1);
   });
 
   it('a leading call runs again after flush() once the wait has passed', () => {
-    const fn = jest.fn();
+    const fn = vi.fn();
     const d = debounce(fn, 50, { leading: true });
     d();
     d.flush();
-    jest.advanceTimersByTime(100);
+    vi.advanceTimersByTime(100);
     d();
     expect(fn).toHaveBeenCalledTimes(2);
     d.cancel();
@@ -413,43 +413,43 @@ describe('debounce', () => {
     const d = debounce((x: number) => x * 2, 10, { leading: true });
     expect(d(2)).toBe(4);
     expect(d(3)).toBe(4); // trailing call not yet run
-    jest.advanceTimersByTime(10);
+    vi.advanceTimersByTime(10);
     expect(d.flush()).toBe(6); // trailing call ran with the latest arguments
-    jest.advanceTimersByTime(10);
+    vi.advanceTimersByTime(10);
     expect(d(5)).toBe(10); // leading call of the next burst
     d.cancel();
   });
 
   it('honours maxWait', () => {
-    const fn = jest.fn();
+    const fn = vi.fn();
     const d = debounce(fn, 100, { maxWait: 250 });
     for (let t = 0; t < 600; t += 50) {
       d();
-      jest.advanceTimersByTime(50);
+      vi.advanceTimersByTime(50);
     }
     // Without maxWait a steady stream of calls never fires.
     expect(fn).toHaveBeenCalledTimes(2);
-    jest.advanceTimersByTime(100);
+    vi.advanceTimersByTime(100);
     expect(fn).toHaveBeenCalledTimes(3);
   });
 
   it('trailing:false skips the trailing call and flush() does not run it', () => {
-    const fn = jest.fn();
+    const fn = vi.fn();
     const d = debounce(fn, 50, { leading: true, trailing: false });
     d();
     d();
     d.flush();
-    jest.advanceTimersByTime(100);
+    vi.advanceTimersByTime(100);
     expect(fn).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('throttle', () => {
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
   });
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('returns the result of the last invocation', () => {
@@ -459,32 +459,32 @@ describe('throttle', () => {
   });
 
   it('leading:false is honoured after the first window', () => {
-    const fn = jest.fn();
+    const fn = vi.fn();
     const t = throttle(fn, 20, { leading: false });
     t();
     expect(fn).toHaveBeenCalledTimes(0);
-    jest.advanceTimersByTime(40);
+    vi.advanceTimersByTime(40);
     expect(fn).toHaveBeenCalledTimes(1);
     t();
     expect(fn).toHaveBeenCalledTimes(1);
-    jest.advanceTimersByTime(20);
+    vi.advanceTimersByTime(20);
     expect(fn).toHaveBeenCalledTimes(2);
   });
 
   it('never runs a leading call right after a trailing call', () => {
-    const fn = jest.fn();
+    const fn = vi.fn();
     const t = throttle(fn, 100);
     t(1);
     t(2);
-    jest.advanceTimersByTime(100); // trailing call with 2
+    vi.advanceTimersByTime(100); // trailing call with 2
     t(3); // same instant: must wait for the next window
     expect(fn.mock.calls).toEqual([[1], [2]]);
-    jest.advanceTimersByTime(100);
+    vi.advanceTimersByTime(100);
     expect(fn.mock.calls).toEqual([[1], [2], [3]]);
   });
 
   it('flush() runs the pending trailing call', () => {
-    const fn = jest.fn((x: number) => x);
+    const fn = vi.fn((x: number) => x);
     const t = throttle(fn, 100);
     t(1);
     t(2);
@@ -493,7 +493,7 @@ describe('throttle', () => {
   });
 
   it('cancel() resets the window', () => {
-    const fn = jest.fn();
+    const fn = vi.fn();
     const t = throttle(fn, 100);
     t();
     t.cancel();
@@ -503,13 +503,13 @@ describe('throttle', () => {
   });
 
   it('invokes at most once per window under a steady stream', () => {
-    const fn = jest.fn();
+    const fn = vi.fn();
     const t = throttle(fn, 100);
     for (let i = 0; i < 10; i++) {
       t(i);
-      jest.advanceTimersByTime(25);
+      vi.advanceTimersByTime(25);
     }
-    jest.advanceTimersByTime(100);
+    vi.advanceTimersByTime(100);
     // calls at 0, 100, 200, and a trailing one at 300
     expect(fn.mock.calls.length).toBeGreaterThanOrEqual(3);
     expect(fn.mock.calls.length).toBeLessThanOrEqual(4);
@@ -536,7 +536,7 @@ describe('retry', () => {
 describe('Kernel', () => {
   it('delivers kernel:destroyed to listeners', async () => {
     const kernel = new Kernel();
-    const handler = jest.fn();
+    const handler = vi.fn();
     kernel.on('kernel:destroyed', handler);
     await kernel.destroy();
     expect(handler).toHaveBeenCalledTimes(1);
@@ -545,7 +545,7 @@ describe('Kernel', () => {
   it('re-initialises plugins after a failed init()', async () => {
     const kernel = new Kernel();
     let fail = true;
-    const dep = { name: 'dep', version: '1.0.0', install: () => {}, onInit: jest.fn() };
+    const dep = { name: 'dep', version: '1.0.0', install: () => {}, onInit: vi.fn() };
     kernel.register(dep);
     kernel.register({
       name: 'flaky',
@@ -595,7 +595,7 @@ describe('Kernel init failures', () => {
 
 /**
  * 1.1.1: type-level regressions. These are checked by `tsc -p tsconfig.test.json`
- * (and by ts-jest diagnostics), so the file fails to compile on 1.1.0.
+ * (`npm run typecheck`), so the file fails to compile on 1.1.0.
  */
 type Equals<A, B> = (<X>() => X extends A ? 1 : 2) extends <X>() => X extends B ? 1 : 2 ? true : false;
 const assertType = <T extends true>(_value?: T): void => undefined;
@@ -648,13 +648,13 @@ describe('DiffResult typing (1.1.1)', () => {
 describe('retry linear backoff documentation (1.1.1)', () => {
   it('waits only between attempts, matching the JSDoc example', async () => {
     const waits: number[] = [];
-    const spy = jest
+    const spy = vi
       .spyOn(globalThis, 'setTimeout')
       .mockImplementation(((fn: () => void, ms?: number) => {
         waits.push(ms ?? 0);
         fn();
         return 0 as unknown as ReturnType<typeof setTimeout>;
-      }) as typeof setTimeout);
+      }));
     try {
       await expect(
         retry({ fn: async () => Promise.reject(new Error('x')), attempts: 3, delay: 1000, backoff: 'linear' })

@@ -1,4 +1,4 @@
-import { describe, it, expect, jest, afterEach } from '@jest/globals';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { get, set, setMut, has, merge, pick } from '../src/plugins/core/object.js';
 import { first, last } from '../src/plugins/core/array.js';
 import { truncate, template } from '../src/plugins/core/string.js';
@@ -25,7 +25,7 @@ describe('path parsing', () => {
       { key: 'b', index: false },
       { key: 'c', index: false },
     ]);
-    expect(parsePath(3 as unknown as string)).toEqual([{ key: '3', index: false }]);
+    expect(parsePath(3)).toEqual([{ key: '3', index: false }]);
   });
 
   it("get supports quoted keys containing dots", () => {
@@ -145,29 +145,29 @@ describe('deep edge cases', () => {
 
 describe('debounce maxWait edge cases', () => {
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('invokes immediately when maxWait elapses while a timer is pending', () => {
-    jest.useFakeTimers();
-    const fn = jest.fn();
+    vi.useFakeTimers();
+    const fn = vi.fn();
     const d = debounce(fn, 100, { maxWait: 100 });
     d();
-    jest.advanceTimersByTime(99);
+    vi.advanceTimersByTime(99);
     d();
     // Simulate a delayed timer callback (e.g. a blocked event loop).
-    jest.setSystemTime(Date.now() + 50);
+    vi.setSystemTime(Date.now() + 50);
     d();
     expect(fn).toHaveBeenCalledTimes(1);
     d.cancel();
   });
 
   it('treats a non-numeric wait as 0', () => {
-    jest.useFakeTimers();
-    const fn = jest.fn();
+    vi.useFakeTimers();
+    const fn = vi.fn();
     const d = debounce(fn, NaN);
     d();
-    jest.advanceTimersByTime(0);
+    vi.advanceTimersByTime(0);
     expect(fn).toHaveBeenCalledTimes(1);
   });
 });
@@ -175,7 +175,7 @@ describe('debounce maxWait edge cases', () => {
 describe('Kernel rollback edge cases', () => {
   it('does not run onDestroy twice for a rolled-back plugin', async () => {
     const kernel = new Kernel();
-    const onDestroy = jest.fn();
+    const onDestroy = vi.fn();
     kernel.register({ name: 'dep', version: '1.0.0', install: () => {}, onDestroy });
     kernel.register({
       name: 'bad',
@@ -192,9 +192,9 @@ describe('Kernel rollback edge cases', () => {
   });
 
   it('keeps a plugin whose rollback failed active on re-init', async () => {
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const kernel = new Kernel();
-    const onInit = jest.fn();
+    const onInit = vi.fn();
     let fail = true;
     kernel.register({
       name: 'sticky',

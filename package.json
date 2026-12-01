@@ -6,6 +6,22 @@
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "deep": [
+        "./dist/plugins/deep.d.ts"
+      ],
+      "async": [
+        "./dist/plugins/async.d.ts"
+      ],
+      "guard": [
+        "./dist/plugins/guard.d.ts"
+      ],
+      "transform": [
+        "./dist/plugins/transform.d.ts"
+      ]
+    }
+  },
   "exports": {
     ".": {
       "import": {
@@ -68,11 +84,11 @@
   "sideEffects": false,
   "scripts": {
     "build": "tsup",
-    "test": "jest",
-    "test:watch": "jest --watch",
-    "test:coverage": "jest --coverage",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "test:package": "node scripts/check-package.mjs",
-    "lint": "eslint src __tests__ scripts tests --max-warnings=0",
+    "lint": "eslint src __tests__ tests --max-warnings=0",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "check": "npm run lint && npm run typecheck && npm run test:coverage",
@@ -104,17 +120,17 @@
     "node": ">=18"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
-    "@jest/globals": "^30.2.0",
-    "@types/jest": "^30.0.0",
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@eslint/js": "^10.0.1",
     "@types/node": "^20.0.0",
-    "eslint": "^9.0.0",
+    "@vitest/coverage-v8": "^4.1.12",
+    "eslint": "^10.0.0",
     "globals": "^17.14.0",
-    "jest": "^30.2.0",
     "prettier": "^3.0.0",
-    "ts-jest": "^29.4.6",
-    "tsup": "^8.0.0",
-    "typescript": "^5.0.0",
-    "typescript-eslint": "^8.74.0"
+    "publint": "^0.3.25",
+    "tsup": "^8.5.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^4.1.12"
   }
 }

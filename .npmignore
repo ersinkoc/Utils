@@ -7,12 +7,12 @@ __tests__/
 *.test.js
 coverage/
 .nyc_output/
-jest.config.js
+vitest.config.ts
 tsconfig.json
 tsconfig.test.json
 scripts/
 tests/
-eslint.config.js
+eslint.config.mjs
 
 # Build
 tsup.config.ts

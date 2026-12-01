@@ -1,4 +1,4 @@
-import { describe, it, expect, jest } from '@jest/globals';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   debounce,
   throttle,
@@ -11,38 +11,38 @@ import { TimeoutError, MaxRetriesExceededError } from '../src/errors.js';
 describe('Async Utilities', () => {
   describe('debounce', () => {
     beforeEach(() => {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
     });
 
     afterEach(() => {
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
 
     it('should debounce function calls', async () => {
-      const fn = jest.fn();
+      const fn = vi.fn();
       const debounced = debounce(fn, 300);
 
       debounced();
       debounced();
       debounced();
 
-      jest.advanceTimersByTime(300);
+      vi.advanceTimersByTime(300);
       expect(fn).toHaveBeenCalledTimes(1);
     });
 
     it('should support cancel', () => {
-      const fn = jest.fn();
+      const fn = vi.fn();
       const debounced = debounce(fn, 300);
 
       debounced();
       debounced.cancel();
 
-      jest.advanceTimersByTime(300);
+      vi.advanceTimersByTime(300);
       expect(fn).not.toHaveBeenCalled();
     });
 
     it('should support flush', () => {
-      const fn = jest.fn(() => 'result');
+      const fn = vi.fn(() => 'result');
       const debounced = debounce(fn, 300);
 
       debounced();
@@ -53,7 +53,7 @@ describe('Async Utilities', () => {
     });
 
     it('should support pending', () => {
-      const fn = jest.fn();
+      const fn = vi.fn();
       const debounced = debounce(fn, 300);
 
       expect(debounced.pending()).toBe(false);
@@ -61,12 +61,12 @@ describe('Async Utilities', () => {
       debounced();
       expect(debounced.pending()).toBe(true);
 
-      jest.advanceTimersByTime(300);
+      vi.advanceTimersByTime(300);
       expect(debounced.pending()).toBe(false);
     });
 
     it('should support leading edge', () => {
-      const fn = jest.fn();
+      const fn = vi.fn();
       const debounced = debounce(fn, 300, { leading: true });
 
       debounced();
@@ -76,15 +76,15 @@ describe('Async Utilities', () => {
 
   describe('throttle', () => {
     beforeEach(() => {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
     });
 
     afterEach(() => {
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
 
     it('should throttle function calls', () => {
-      const fn = jest.fn();
+      const fn = vi.fn();
       const throttled = throttle(fn, 100);
 
       throttled();
@@ -93,24 +93,24 @@ describe('Async Utilities', () => {
 
       expect(fn).toHaveBeenCalledTimes(1);
 
-      jest.advanceTimersByTime(100);
+      vi.advanceTimersByTime(100);
       throttled();
       expect(fn).toHaveBeenCalledTimes(2);
     });
 
     it('should support cancel', () => {
-      const fn = jest.fn();
+      const fn = vi.fn();
       const throttled = throttle(fn, 100);
 
       throttled();
       throttled.cancel();
 
-      jest.advanceTimersByTime(100);
+      vi.advanceTimersByTime(100);
       expect(fn).toHaveBeenCalledTimes(1); // First call executed
     });
 
     it('should support pending', () => {
-      const fn = jest.fn();
+      const fn = vi.fn();
       const throttled = throttle(fn, 100);
 
       expect(throttled.pending()).toBe(false);
@@ -119,14 +119,14 @@ describe('Async Utilities', () => {
       throttled(); // Triggers pending
       expect(throttled.pending()).toBe(true);
 
-      jest.advanceTimersByTime(100);
+      vi.advanceTimersByTime(100);
       expect(throttled.pending()).toBe(false);
     });
   });
 
   describe('sleep', () => {
     it('should resolve after specified time', async () => {
-      jest.useRealTimers();
+      vi.useRealTimers();
       const start = Date.now();
       await sleep(100);
       const elapsed = Date.now() - start;
@@ -136,9 +136,9 @@ describe('Async Utilities', () => {
 
   describe('retry', () => {
     it('should retry on failure', async () => {
-      jest.useRealTimers();
+      vi.useRealTimers();
       let attempts = 0;
-      const fn = jest.fn(async () => {
+      const fn = vi.fn(async () => {
         attempts++;
         if (attempts < 3) throw new Error('Failed');
         return 'success';
@@ -150,8 +150,8 @@ describe('Async Utilities', () => {
     });
 
     it('should use exponential backoff', async () => {
-      jest.useRealTimers();
-      const fn = jest.fn(async () => {
+      vi.useRealTimers();
+      const fn = vi.fn(async () => {
         throw new Error('Failed');
       });
 
@@ -165,8 +165,8 @@ describe('Async Utilities', () => {
     });
 
     it('should use linear backoff', async () => {
-      jest.useRealTimers();
-      const fn = jest.fn(async () => {
+      vi.useRealTimers();
+      const fn = vi.fn(async () => {
         throw new Error('Failed');
       });
 
@@ -180,11 +180,11 @@ describe('Async Utilities', () => {
     });
 
     it('should support retryIf condition', async () => {
-      jest.useRealTimers();
+      vi.useRealTimers();
       const retryableError = new Error('Retryable');
       (retryableError as any).code = 'ECONNRESET';
 
-      const fn = jest.fn(async () => {
+      const fn = vi.fn(async () => {
         throw retryableError;
       });
 
@@ -196,8 +196,8 @@ describe('Async Utilities', () => {
     });
 
     it('should throw MaxRetriesExceededError', async () => {
-      jest.useRealTimers();
-      const fn = jest.fn(async () => {
+      vi.useRealTimers();
+      const fn = vi.fn(async () => {
         throw new Error('Failed');
       });
 
@@ -207,9 +207,9 @@ describe('Async Utilities', () => {
     });
 
     it('should not retry if retryIf returns false', async () => {
-      jest.useRealTimers();
+      vi.useRealTimers();
       const error = new Error('Non-retryable');
-      const fn = jest.fn(async () => {
+      const fn = vi.fn(async () => {
         throw error;
       });
 
@@ -228,21 +228,21 @@ describe('Async Utilities', () => {
 
   describe('timeout', () => {
     it('should resolve before timeout', async () => {
-      jest.useRealTimers();
+      vi.useRealTimers();
       const promise = Promise.resolve('success');
       const result = await timeout(promise, 1000);
       expect(result).toBe('success');
     });
 
     it('should throw TimeoutError after timeout', async () => {
-      jest.useRealTimers();
+      vi.useRealTimers();
       // A promise that never settles (a pending 1s timer here kept the Jest worker alive).
       const promise = new Promise(() => {});
       await expect(timeout(promise, 100)).rejects.toThrow(TimeoutError);
     });
 
     it('should propagate original error', async () => {
-      jest.useRealTimers();
+      vi.useRealTimers();
       const promise = Promise.reject(new Error('Original error'));
       await expect(timeout(promise, 1000)).rejects.toThrow('Original error');
     });

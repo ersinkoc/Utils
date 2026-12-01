@@ -2,6 +2,16 @@
 
 All notable changes to @oxog/utils will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- `typesVersions` for TypeScript projects with `moduleResolution: "node"` (node10), which ignores `exports`: `@oxog/utils/deep`, `/async`, `/guard` and `/transform` now resolve to their type declarations there.
+
+### Changed
+
+- Tooling: adopted oxog-standard (vitest 4 instead of Jest, ESLint 10 with typescript-eslint type-checked rules, TypeScript 5.9 with `noUncheckedIndexedAccess`, publint and Are The Types Wrong in `test:package`, managed CI and release workflows). Lint and type fixes in the sources are type-only; the built JavaScript and declarations are unchanged.
+
 ## [1.1.1] - 2026-12-01
 
 ### Fixed
