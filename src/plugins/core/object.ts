@@ -308,22 +308,32 @@ export function omit<T extends object, K extends keyof T>(
  * merge({}, { prototype: { evil: true } }); // {} - filtered!
  * ```
  */
-export function merge<T extends object, S extends object>(
+export function merge<T extends object, S extends object[]>(
   target: T,
-  ...sources: S[]
-): T & S {
-  const result = { ...target };
+  ...sources: S
+): T & UnionToIntersection<S[number]>;
+// Kept so that explicit `merge<T, S>(...)` type arguments from 1.1.0 still compile.
+export function merge<T extends object, S extends object>(target: T, ...sources: S[]): T & S;
+export function merge(target: object, ...sources: object[]): object {
+  const result: Record<string, unknown> = { ...target };
 
   for (const source of sources) {
     if (source == null) continue;
     for (const key of Object.keys(source)) {
       if (UNSAFE_KEYS.has(key)) continue;
-      (result as any)[key] = source[key as keyof S];
+      result[key] = (source as Record<string, unknown>)[key];
     }
   }
 
-  return result as T & S;
+  return result;
 }
+
+/** `A | B` -> `A & B` (used to type the result of merge with several sources). */
+type UnionToIntersection<U> = (U extends unknown ? (arg: U) => void : never) extends (
+  arg: infer I
+) => void
+  ? I
+  : never;
 
 /**
  * Type-safe Object.keys().

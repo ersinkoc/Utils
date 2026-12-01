@@ -2,11 +2,14 @@
  * Regression tests for defects found while hardening 1.0.1.
  * Each block reproduces behaviour that was broken in the published build.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
-import { get, set, setMut, has } from '../src/plugins/core/object.js';
+import { get, set, setMut, has, merge } from '../src/plugins/core/object.js';
 import { groupBy, keyBy, chunk, first, last, sample, uniqBy } from '../src/plugins/core/array.js';
 import { slugify, truncate, template } from '../src/plugins/core/string.js';
 import { cloneDeep, mergeDeep, isEqual, diff } from '../src/plugins/optional/deep.js';
+import type { DiffChange, DiffChangeMap, DiffResult } from '../src/plugins/optional/deep.js';
 import { debounce, throttle, retry } from '../src/plugins/optional/async.js';
 import { mapKeys, mapValues, invert } from '../src/plugins/optional/transform.js';
 import { Kernel } from '../src/kernel.js';
@@ -587,5 +590,83 @@ describe('Kernel init failures', () => {
     // Previously the second call returned the stale (null) init promise and resolved.
     await expect(kernel.init()).rejects.toThrow('Circular dependency');
     expect(kernel.isInitialized()).toBe(false);
+  });
+});
+
+/**
+ * 1.1.1: type-level regressions. These are checked by `tsc -p tsconfig.test.json`
+ * (and by ts-jest diagnostics), so the file fails to compile on 1.1.0.
+ */
+type Equals<A, B> = (<X>() => X extends A ? 1 : 2) extends <X>() => X extends B ? 1 : 2 ? true : false;
+const assertType = <T extends true>(_value?: T): void => undefined;
+
+describe('merge typing (1.1.1)', () => {
+  it('accepts sources of different shapes and types the result as their intersection', () => {
+    const user = { name: 'Ersin', address: { city: 'Istanbul' } };
+    // 1.1.0 inferred the source type from the first source: TS2353 on `email`.
+    const merged = merge({}, user, { email: 'ersin@example.com' });
+    assertType<Equals<(typeof merged)['email'], string>>();
+    assertType<Equals<(typeof merged)['address'], { city: string }>>();
+    expect(merged.address.city).toBe('Istanbul');
+    expect(merged.email).toBe('ersin@example.com');
+
+    // 1.1.0 typed literal sources as a union, so `address` was possibly undefined.
+    const literal = merge({}, { name: 'E', address: { city: 'I' } }, { email: 'x' });
+    assertType<Equals<(typeof literal)['address'], { city: string }>>();
+    expect(literal.address.city).toBe('I');
+    expect(literal.email).toBe('x');
+  });
+
+  it('keeps the target type when there are no sources and supports explicit type arguments', () => {
+    const only = merge({ a: 1 });
+    expect(only).toEqual({ a: 1 });
+    assertType<Equals<typeof only, { a: number }>>();
+    const explicit = merge<{ a: number }, { b: number }>({ a: 1 }, { b: 2 }, { b: 3 });
+    assertType<Equals<typeof explicit, { a: number } & { b: number }>>();
+    expect(explicit).toEqual({ a: 1, b: 3 });
+  });
+});
+
+describe('DiffResult typing (1.1.1)', () => {
+  it('types nested value-only changes as nested maps', () => {
+    const result: DiffResult = diff({ user: { age: 30 } }, { user: { age: 31 } });
+    const entry = result.changed.user;
+    assertType<Equals<typeof entry, DiffChange | DiffChangeMap>>();
+    // 1.1.0 typed every entry as { from, to }, so this assignment compiled.
+    // @ts-expect-error a nested map is not a { from, to } change
+    const leaf: DiffChange = entry;
+    expect(leaf).not.toHaveProperty('from');
+
+    if ('from' in entry && 'to' in entry) {
+      throw new Error('expected a nested map');
+    }
+    const age = entry.age;
+    expect(age).toEqual({ from: 30, to: 31 });
+  });
+});
+
+describe('retry linear backoff documentation (1.1.1)', () => {
+  it('waits only between attempts, matching the JSDoc example', async () => {
+    const waits: number[] = [];
+    const spy = jest
+      .spyOn(globalThis, 'setTimeout')
+      .mockImplementation(((fn: () => void, ms?: number) => {
+        waits.push(ms ?? 0);
+        fn();
+        return 0 as unknown as ReturnType<typeof setTimeout>;
+      }) as typeof setTimeout);
+    try {
+      await expect(
+        retry({ fn: async () => Promise.reject(new Error('x')), attempts: 3, delay: 1000, backoff: 'linear' })
+      ).rejects.toThrow(MaxRetriesExceededError);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(waits).toEqual([1000, 2000]);
+
+    // 1.1.0's JSDoc claimed "Waits 1000ms, 2000ms, 3000ms" for 3 attempts.
+    const source = readFileSync(join(__dirname, '../src/plugins/optional/async.ts'), 'utf8');
+    expect(source).not.toContain('3000ms');
+    expect(source).toContain('waits 1000ms after the first failure and');
   });
 });

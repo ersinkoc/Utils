@@ -27,8 +27,11 @@ const picked = pick(user, ['name']); // => { name: 'Ersin' }
 // Omit specific keys
 const omitted = omit(user, ['address']); // => { name: 'Ersin' }
 
-// Shallow merge that skips __proto__, constructor and prototype keys
-const merged = merge({ role: 'user' }, { name: 'Ersin' }); // => { role: 'user', name: 'Ersin' }`;
+// Shallow merge that skips __proto__, constructor and prototype keys.
+// Sources may have different shapes; the result type has all of their keys.
+const merged = merge({}, user, { email: 'ersin@example.com' });
+// => { name: 'Ersin', address: { city: 'Istanbul', country: 'Turkey' }, email: 'ersin@example.com' }
+merged.email; // => 'ersin@example.com'`;
 
 const arrayExample = `import { groupBy, chunk, uniq, flatten, compact, first, last } from '@oxog/utils';
 

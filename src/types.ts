@@ -114,7 +114,8 @@ export interface ThrottleOptions {
  */
 export interface RetryOptions<T = any> {
   /**
-   * Number of retry attempts.
+   * Total number of attempts, including the first call
+   * (`attempts: 3` means at most 2 retries).
    * @default 3
    */
   attempts?: number;
@@ -146,9 +147,35 @@ export interface RetryOptions<T = any> {
 /**
  * Result object for diff() function.
  */
+/**
+ * A changed value reported by diff(): the old and the new value.
+ */
+export interface DiffChange {
+  from: any;
+  to: any;
+}
+
+/**
+ * Map of changes reported by diff(). A nested plain object or array whose only
+ * differences are changed values is reported as a nested DiffChangeMap instead
+ * of a DiffChange, so each entry must be narrowed before reading `from`/`to`:
+ *
+ * ```typescript
+ * const entry = diff(a, b).changed.user;
+ * if ('from' in entry && 'to' in entry) {
+ *   // leaf change: entry.from, entry.to
+ * } else {
+ *   // nested map: entry.age, ...
+ * }
+ * ```
+ */
+export interface DiffChangeMap {
+  [key: string]: DiffChange | DiffChangeMap;
+}
+
 export interface DiffResult {
-  /** Values that changed */
-  changed: Record<string, { from: any; to: any }>;
+  /** Values that changed; nested value-only changes are nested maps */
+  changed: DiffChangeMap;
 
   /** Values that were added */
   added: Record<string, any>;

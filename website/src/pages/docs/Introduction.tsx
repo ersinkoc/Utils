@@ -45,7 +45,7 @@ export default function Introduction() {
         <li><strong>Tree-shakeable</strong> - Side-effect-free modules with separate entry points for optional helpers</li>
         <li><strong>Secure</strong> - Path and merge helpers reject or skip <code>__proto__</code>, <code>constructor</code> and <code>prototype</code> keys</li>
         <li><strong>Immutable by default</strong> - <code>set()</code>, <code>merge()</code> and the deep helpers return new objects</li>
-        <li><strong>Well-tested</strong> - 336 tests with 100% line and 98.9% branch coverage (v1.1.0)</li>
+        <li><strong>Well-tested</strong> - 340 tests with 100% line and 98.9% branch coverage (v1.1.1)</li>
       </ul>
 
       <h2 className="text-2xl font-semibold mt-8 mb-4">Import Patterns</h2>

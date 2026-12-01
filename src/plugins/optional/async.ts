@@ -304,7 +304,8 @@ export function sleep(ms: number): Promise<void> {
  *   delay: 1000,
  *   backoff: 'linear'
  * });
- * // Waits 1000ms, 2000ms, 3000ms between retries
+ * // Up to 3 attempts in total: waits 1000ms after the first failure and
+ * // 2000ms after the second (no wait after the last attempt)
  * ```
  */
 export async function retry<T>(options: RetryOptions<T>): Promise<T> {

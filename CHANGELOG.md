@@ -2,6 +2,13 @@
 
 All notable changes to @oxog/utils will be documented in this file.
 
+## [1.1.1] - 2026-12-01
+
+### Fixed
+- `merge()` typing: sources of different shapes no longer fail to compile. `merge({}, user, { email })` reported TS2353 because the source type was inferred from the first source, and literal sources were typed as a union (`merged.address` was "possibly undefined"). The result is now typed as the intersection of the target and all sources. Explicit `merge<T, S>()` type arguments still compile.
+- `diff()` typing: `DiffResult.changed` claimed every entry was `{ from, to }`, but nested value-only changes are returned as nested maps (`diff({ user: { age: 30 } }, { user: { age: 31 } }).changed.user.age.from`). Entries are now typed as `DiffChange | DiffChangeMap`, so they must be narrowed (e.g. `'from' in entry`) before use. `DiffResult`, `DiffChange` and `DiffChangeMap` are exported as types from `@oxog/utils/deep`. Runtime output is unchanged.
+- `retry()` documentation: the linear backoff example claimed three waits (1000ms, 2000ms, 3000ms) for `attempts: 3`; `attempts` is the total number of calls, so only two waits (1000ms, 2000ms) happen. The `attempts` option is now documented as the total number of attempts.
+
 ## [1.1.0] - 2026-11-30
 
 ### Fixed

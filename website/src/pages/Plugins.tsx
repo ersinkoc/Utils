@@ -19,7 +19,13 @@ isEqual(new Map([['k', 1]]), new Map([['k', 1]])); // => true
 
 // Differences between two objects (nested value changes are reported as nested maps)
 const changes = diff({ user: { name: 'Ann', age: 30 } }, { user: { name: 'Ann', age: 31 }, role: 'admin' });
-// => { changed: { user: { age: { from: 30, to: 31 } } }, added: { role: 'admin' }, removed: {} }`;
+// => { changed: { user: { age: { from: 30, to: 31 } } }, added: { role: 'admin' }, removed: {} }
+
+// Each changed entry is a { from, to } change or a nested map: narrow before reading it
+const user = changes.changed.user;
+if (!('from' in user && 'to' in user)) {
+  user.age; // => { from: 30, to: 31 }
+}`;
 
 const asyncPluginCode = `import { debounce, throttle, retry, sleep, timeout } from '@oxog/utils/async';
 

@@ -2,7 +2,7 @@ export const PACKAGE_NAME = '@oxog/utils';
 export const PACKAGE_SHORT_NAME = 'utils';
 export const GITHUB_REPO = 'ersinkoc/Utils';
 export const NPM_PACKAGE = '@oxog/utils';
-export const VERSION = '1.1.0';
+export const VERSION = '1.1.1';
 export const DESCRIPTION = 'Zero-dependency, type-safe utility functions for Node.js backends';
 export const DOMAIN = 'utils.oxog.dev';
 export const AUTHOR = 'Ersin KOC';
@@ -73,13 +73,13 @@ export const FEATURES = [
   {
     icon: 'TestTube',
     title: 'Well-Tested',
-    description: '336 tests with 100% line and 98.9% branch coverage (v1.1.0).',
+    description: '340 tests with 100% line and 98.9% branch coverage (v1.1.1).',
   },
 ];
 
 export const STATS = [
   { label: 'Zero', sublabel: 'Dependencies' },
-  { label: '336', sublabel: 'Tests' },
+  { label: '340', sublabel: 'Tests' },
   { label: '100%', sublabel: 'Line Coverage' },
   { label: '100%', sublabel: 'TypeScript' },
 ];

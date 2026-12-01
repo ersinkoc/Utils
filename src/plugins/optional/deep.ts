@@ -1,5 +1,7 @@
-import { DiffResult } from '../../types.js';
+import type { DiffChangeMap, DiffResult } from '../../types.js';
 import { UNSAFE_KEYS, assignOwn, hasOwn } from '../../internal.js';
+
+export type { DiffChange, DiffChangeMap, DiffResult } from '../../types.js';
 
 /** `A | B` -> `A & B` (used to type the result of mergeDeep with several sources). */
 type UnionToIntersection<U> = (U extends unknown ? (arg: U) => void : never) extends (
@@ -501,7 +503,7 @@ export function diff<T extends object, U extends object = Partial<T>>(a: T, b: U
     } else if (hasA && !hasB) {
       assignOwn(result.removed, key, valueA);
     } else if (!isEqual(valueA, valueB)) {
-      let nestedChanged: Record<string, unknown> | undefined;
+      let nestedChanged: DiffChangeMap | undefined;
       if (isSameContainerKind(valueA, valueB)) {
         const nestedDiff = diff(valueA as object, valueB as object);
         // A nested map is only reported when it fully describes the change
