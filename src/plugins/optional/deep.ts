@@ -239,6 +239,12 @@ const isMergeable = (value: unknown): value is object =>
   !Array.isArray(value) &&
   objectToString(value) === '[object Object]';
 
+/**
+ * `merged` maps the source objects currently being merged (the ancestors of the
+ * current key) to their results. Only those are reused, so a cycle in the source
+ * stays a cycle while an object that is merely referenced twice is merged at
+ * each place on its own.
+ */
 function mergeInto(result: any, source: object, merged: WeakMap<object, object>): any {
   merged.set(source, result);
 
@@ -250,7 +256,7 @@ function mergeInto(result: any, source: object, merged: WeakMap<object, object>)
     if (isMergeable(sourceValue)) {
       const done = merged.get(sourceValue);
       if (done !== undefined) {
-        // Circular source: reuse the object already produced for it.
+        // Circular source (an ancestor of this key): reuse the object being produced for it.
         result[key] = done;
         continue;
       }
@@ -262,6 +268,7 @@ function mergeInto(result: any, source: object, merged: WeakMap<object, object>)
     }
   }
 
+  merged.delete(source);
   return result;
 }
 

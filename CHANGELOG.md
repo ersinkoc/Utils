@@ -4,6 +4,14 @@ All notable changes to @oxog/utils will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- `mergeDeep()` treated a source object that appears more than once (without being
+  circular, e.g. `{ a: shared, b: shared }`) as a circular reference: the second place
+  reused the result of the first, so the target's existing nested values there were
+  dropped and both places became the same object. Each place is now merged on its own;
+  circular sources still keep their cycles.
+
 ## [1.2.0] - 2026-12-02
 
 ### Added

@@ -68,6 +68,18 @@ describe('Deep Utilities', () => {
   });
 
   describe('mergeDeep', () => {
+    it('merges a source object referenced twice (not circular) into each place', () => {
+      const shared = { x: 1 };
+      const result: any = mergeDeep({ b: { keep: 1 } }, { a: shared, b: shared });
+      expect(result).toEqual({ a: { x: 1 }, b: { keep: 1, x: 1 } });
+      expect(result.a).not.toBe(result.b);
+      const cyclic: any = { k: 1 };
+      cyclic.me = cyclic;
+      const both: any = mergeDeep({}, { x: cyclic, y: cyclic });
+      expect(both.x.me).toBe(both.x);
+      expect(both.y.me).toBe(both.y);
+    });
+
     it('should deep merge objects', () => {
       const target = { a: { b: 1, c: 1 } };
       const source = { a: { b: 2, d: 2 }, e: 3 };
