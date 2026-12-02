@@ -5,7 +5,7 @@ import {
   PluginNotFoundError,
   PluginDependencyMissingError,
   CircularDependencyError,
-  PluginInitializationError
+  PluginInitializationError,
 } from './errors.js';
 
 /**
@@ -93,7 +93,7 @@ export class Kernel<TContext = unknown> {
     const entry: PluginEntry<TContext> = {
       plugin,
       state: 'registered',
-      scopedBus
+      scopedBus,
     };
 
     this.plugins.set(plugin.name, entry);
@@ -305,9 +305,7 @@ export class Kernel<TContext = unknown> {
     // Check if other plugins depend on this one
     for (const [otherName, otherEntry] of this.plugins) {
       if (otherName !== name && otherEntry.plugin.dependencies?.includes(name)) {
-        throw new Error(
-          `Cannot unregister plugin "${name}": plugin "${otherName}" depends on it`
-        );
+        throw new Error(`Cannot unregister plugin "${name}": plugin "${otherName}" depends on it`);
       }
     }
 

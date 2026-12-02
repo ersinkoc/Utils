@@ -39,11 +39,7 @@ import { UNSAFE_KEYS, assignOwn, hasOwn, hasUnsafeSegment, parsePath } from '../
  * @see {@link set} for setting properties
  * @see {@link has} for checking existence
  */
-export function get<T, P extends string, D = undefined>(
-  obj: T,
-  path: P,
-  defaultValue?: D
-): any {
+export function get<T, P extends string, D = undefined>(obj: T, path: P, defaultValue?: D): any {
   if (obj == null) {
     return defaultValue;
   }
@@ -241,10 +237,7 @@ export function has<T, P extends string>(obj: T, path: P): boolean {
  *
  * @see {@link omit} for excluding keys
  */
-export function pick<T extends object, K extends keyof T>(
-  obj: T,
-  keys: K[]
-): Pick<T, K> {
+export function pick<T extends object, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> {
   const result = {} as Pick<T, K>;
 
   for (const key of keys) {
@@ -271,10 +264,7 @@ export function pick<T extends object, K extends keyof T>(
  *
  * @see {@link pick} for selecting keys
  */
-export function omit<T extends object, K extends keyof T>(
-  obj: T,
-  keys: K[]
-): Omit<T, K> {
+export function omit<T extends object, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> {
   const result = { ...obj };
 
   for (const key of keys) {
@@ -413,8 +403,6 @@ export function entries<T extends object>(obj: T): Array<[keyof T, T[keyof T]]> 
  *
  * @see {@link entries} for getting key-value pairs
  */
-export function fromEntries<V>(
-  entries: Iterable<[PropertyKey, V]>
-): Record<string, V> {
+export function fromEntries<V>(entries: Iterable<[PropertyKey, V]>): Record<string, V> {
   return Object.fromEntries(entries);
 }

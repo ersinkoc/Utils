@@ -67,7 +67,10 @@ export class PluginNotFoundError extends UtilsError {
  */
 export class PluginDependencyMissingError extends UtilsError {
   constructor(plugin: string, dependency: string) {
-    super(`Plugin "${plugin}" requires "${dependency}" to be registered first`, 'PLUGIN_DEPENDENCY_MISSING');
+    super(
+      `Plugin "${plugin}" requires "${dependency}" to be registered first`,
+      'PLUGIN_DEPENDENCY_MISSING'
+    );
     this.name = 'PluginDependencyMissingError';
   }
 }

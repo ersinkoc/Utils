@@ -122,9 +122,7 @@ describe('String Utilities', () => {
     });
 
     it('should handle nested objects', () => {
-      expect(template('Hello {{user.name}}!', { user: { name: 'Alice' } })).toBe(
-        'Hello Alice!'
-      );
+      expect(template('Hello {{user.name}}!', { user: { name: 'Alice' } })).toBe('Hello Alice!');
     });
 
     it('should handle missing variables', () => {

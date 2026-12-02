@@ -75,11 +75,7 @@ describe('Array Utilities', () => {
 
   describe('chunk', () => {
     it('should split array into chunks', () => {
-      expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([
-        [1, 2],
-        [3, 4],
-        [5],
-      ]);
+      expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
     });
 
     it('should handle chunk size larger than array', () => {
@@ -139,11 +135,24 @@ describe('Array Utilities', () => {
 
   describe('flatten', () => {
     it('should flatten nested arrays one level', () => {
-      expect(flatten([[1, 2], [3, 4]])).toEqual([1, 2, 3, 4]);
+      expect(
+        flatten([
+          [1, 2],
+          [3, 4],
+        ])
+      ).toEqual([1, 2, 3, 4]);
     });
 
     it('should flatten with depth parameter', () => {
-      expect(flatten([[1, 2], [3, [4, 5]]], 2)).toEqual([1, 2, 3, 4, 5]);
+      expect(
+        flatten(
+          [
+            [1, 2],
+            [3, [4, 5]],
+          ],
+          2
+        )
+      ).toEqual([1, 2, 3, 4, 5]);
     });
 
     it('should handle empty arrays', () => {

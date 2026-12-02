@@ -77,9 +77,7 @@ describe('Error Classes', () => {
   describe('PluginDependencyMissingError', () => {
     it('should create error with plugin and dependency in message', () => {
       const error = new PluginDependencyMissingError('plugin-a', 'plugin-b');
-      expect(error.message).toBe(
-        'Plugin "plugin-a" requires "plugin-b" to be registered first'
-      );
+      expect(error.message).toBe('Plugin "plugin-a" requires "plugin-b" to be registered first');
       expect(error.code).toBe('PLUGIN_DEPENDENCY_MISSING');
       expect(error.name).toBe('PluginDependencyMissingError');
     });
@@ -140,9 +138,7 @@ describe('Error Classes', () => {
       expect(new TimeoutError(100) instanceof UtilsError).toBe(true);
       expect(new PluginAlreadyRegisteredError('test') instanceof UtilsError).toBe(true);
       expect(new PluginNotFoundError('test') instanceof UtilsError).toBe(true);
-      expect(
-        new PluginDependencyMissingError('a', 'b') instanceof UtilsError
-      ).toBe(true);
+      expect(new PluginDependencyMissingError('a', 'b') instanceof UtilsError).toBe(true);
       expect(new MaxRetriesExceededError(3) instanceof UtilsError).toBe(true);
       expect(new CircularDependencyError(['a', 'b']) instanceof UtilsError).toBe(true);
       expect(new PluginInitializationError('p', new Error()) instanceof UtilsError).toBe(true);

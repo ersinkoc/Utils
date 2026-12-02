@@ -9,7 +9,7 @@ export {
   keys,
   values,
   entries,
-  fromEntries
+  fromEntries,
 } from './plugins/core/object.js';
 export {
   groupBy,
@@ -21,7 +21,7 @@ export {
   compact,
   first,
   last,
-  sample
+  sample,
 } from './plugins/core/array.js';
 export {
   camelCase,
@@ -31,7 +31,7 @@ export {
   capitalize,
   truncate,
   slugify,
-  template
+  template,
 } from './plugins/core/string.js';
 
 export * as object from './plugins/core/object.js';
@@ -53,5 +53,5 @@ export {
   CircularDependencyError,
   PluginInitializationError,
   KernelAlreadyInitializedError,
-  KernelInitializingError
+  KernelInitializingError,
 } from './errors.js';

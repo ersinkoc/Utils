@@ -39,11 +39,7 @@
  */
 export function isEmpty(
   value: unknown
-): value is
-  | []
-  | Record<string, never>
-  | Map<any, never>
-  | Set<never> {
+): value is [] | Record<string, never> | Map<any, never> | Set<never> {
   if (Array.isArray(value)) return value.length === 0;
   if (value instanceof Map) return value.size === 0;
   if (value instanceof Set) return value.size === 0;

@@ -31,13 +31,28 @@ assert.ok(Buffer.isBuffer(cloneDeep(Buffer.from('x'))));
 assert.equal(isEqual([], {}), false);
 assert.deepEqual(diff({ a: 1 }, { a: 2 }).changed, { a: { from: 1, to: 2 } });
 assert.ok(isPlainObject({}));
-assert.equal(pipe((n) => n + 1, (n) => n * 2)(1), 4);
+assert.equal(
+  pipe(
+    (n) => n + 1,
+    (n) => n * 2
+  )(1),
+  4
+);
 
 // Error classes are shared between entry points (code splitting)
 const timedOut = await timeout(new Promise(() => {}), 5).catch((error) => error);
-assert.ok(timedOut instanceof utils.TimeoutError, 'TimeoutError from /async is the one exported by the root entry');
+assert.ok(
+  timedOut instanceof utils.TimeoutError,
+  'TimeoutError from /async is the one exported by the root entry'
+);
 assert.ok(timedOut instanceof utils.UtilsError);
-const retried = await retry({ fn: async () => { throw new Error('boom'); }, attempts: 1, delay: 0 }).catch((e) => e);
+const retried = await retry({
+  fn: async () => {
+    throw new Error('boom');
+  },
+  attempts: 1,
+  delay: 0,
+}).catch((e) => e);
 assert.ok(retried instanceof utils.MaxRetriesExceededError);
 assert.equal(retried.cause.message, 'boom');
 

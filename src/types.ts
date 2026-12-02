@@ -197,6 +197,6 @@ export type Path<T> = T extends object
         ? T[K] extends object
           ? `${K}.${Path<T[K]>}` | K
           : K
-        : never
+        : never;
     }[keyof T]
   : never;

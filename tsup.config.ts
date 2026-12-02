@@ -6,7 +6,7 @@ export default defineConfig({
     'src/plugins/deep.ts',
     'src/plugins/async.ts',
     'src/plugins/guard.ts',
-    'src/plugins/transform.ts'
+    'src/plugins/transform.ts',
   ],
   format: ['cjs', 'esm'],
   dts: true,
@@ -14,5 +14,5 @@ export default defineConfig({
   sourcemap: true,
   clean: true,
   treeshake: true,
-  minify: false
+  minify: false,
 });

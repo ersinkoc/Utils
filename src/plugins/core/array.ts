@@ -177,10 +177,7 @@ export function uniq<T>(arr: T[]): T[] {
  *
  * @see {@link uniq} for simple deduplication
  */
-export function uniqBy<T, K extends keyof T>(
-  arr: T[],
-  key: K | ((item: T) => unknown)
-): T[] {
+export function uniqBy<T, K extends keyof T>(arr: T[], key: K | ((item: T) => unknown)): T[] {
   const seen = new Set<unknown>();
   const result: T[] = [];
 

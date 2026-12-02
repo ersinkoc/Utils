@@ -104,9 +104,7 @@ function createDebounced<T extends (...args: any[]) => any>(
     if (lastCallTime === undefined) return true;
     const sinceLastCall = time - lastCallTime;
     const sinceLastInvoke = time - lastInvokeTime;
-    return (
-      sinceLastCall >= wait || sinceLastCall < 0 || (maxing && sinceLastInvoke >= maxWait)
-    );
+    return sinceLastCall >= wait || sinceLastCall < 0 || (maxing && sinceLastInvoke >= maxWait);
   };
 
   const remainingWait = (time: number): number => {

@@ -1,11 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import {
-  debounce,
-  throttle,
-  sleep,
-  retry,
-  timeout,
-} from '../src/plugins/optional/async.js';
+import { debounce, throttle, sleep, retry, timeout } from '../src/plugins/optional/async.js';
 import { TimeoutError, MaxRetriesExceededError } from '../src/errors.js';
 
 describe('Async Utilities', () => {

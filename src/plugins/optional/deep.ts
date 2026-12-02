@@ -69,8 +69,9 @@ const UNCLONEABLE_TAGS = new Set([
   '[object AsyncGenerator]',
 ]);
 
-const typedArraySlice: (this: ArrayBufferView) => ArrayBufferView =
-  Object.getPrototypeOf(Uint8Array.prototype).slice;
+const typedArraySlice: (this: ArrayBufferView) => ArrayBufferView = Object.getPrototypeOf(
+  Uint8Array.prototype
+).slice;
 
 /** Copy own enumerable string and symbol keys of `source` into `target`. */
 function copyOwnEnumerable(source: object, target: any, seen: WeakMap<object, any>): void {
@@ -490,7 +491,7 @@ export function diff<T extends object, U extends object = Partial<T>>(a: T, b: U
   const result: DiffResult = {
     changed: {},
     added: {},
-    removed: {}
+    removed: {},
   };
 
   const keysA = Object.keys(a);

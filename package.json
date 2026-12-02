@@ -91,8 +91,9 @@
     "lint": "eslint src __tests__ tests --max-warnings=0",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
-    "check": "npm run lint && npm run typecheck && npm run test:coverage",
-    "prepublishOnly": "npm run check && npm run build && npm run test:package"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage",
+    "prepublishOnly": "npm run check && npm run build && npm run test:package",
+    "format:check": "prettier --check ."
   },
   "keywords": [
     "utils",

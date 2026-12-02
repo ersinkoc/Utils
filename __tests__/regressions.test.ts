@@ -267,10 +267,11 @@ describe('cloneDeep', () => {
 
 describe('mergeDeep', () => {
   it('replaces Dates, Maps, Sets and class instances instead of merging into them', () => {
-    const merged = mergeDeep(
-      { at: new Date(1), m: new Map([[1, 'a']]), s: new Set([1]) } as any,
-      { at: new Date(2), m: new Map([[2, 'b']]), s: new Set([2]) }
-    );
+    const merged = mergeDeep({ at: new Date(1), m: new Map([[1, 'a']]), s: new Set([1]) } as any, {
+      at: new Date(2),
+      m: new Map([[2, 'b']]),
+      s: new Set([2]),
+    });
     expect(merged.at.getTime()).toBe(2);
     expect([...merged.m]).toEqual([[2, 'b']]);
     expect([...merged.s]).toEqual([2]);
@@ -597,7 +598,8 @@ describe('Kernel init failures', () => {
  * 1.1.1: type-level regressions. These are checked by `tsc -p tsconfig.test.json`
  * (`npm run typecheck`), so the file fails to compile on 1.1.0.
  */
-type Equals<A, B> = (<X>() => X extends A ? 1 : 2) extends <X>() => X extends B ? 1 : 2 ? true : false;
+type Equals<A, B> =
+  (<X>() => X extends A ? 1 : 2) extends <X>() => X extends B ? 1 : 2 ? true : false;
 const assertType = <T extends true>(_value?: T): void => undefined;
 
 describe('merge typing (1.1.1)', () => {
@@ -650,14 +652,19 @@ describe('retry linear backoff documentation (1.1.1)', () => {
     const waits: number[] = [];
     const spy = vi
       .spyOn(globalThis, 'setTimeout')
-      .mockImplementation(((fn: () => void, ms?: number) => {
+      .mockImplementation((fn: () => void, ms?: number) => {
         waits.push(ms ?? 0);
         fn();
         return 0 as unknown as ReturnType<typeof setTimeout>;
-      }));
+      });
     try {
       await expect(
-        retry({ fn: async () => Promise.reject(new Error('x')), attempts: 3, delay: 1000, backoff: 'linear' })
+        retry({
+          fn: async () => Promise.reject(new Error('x')),
+          attempts: 3,
+          delay: 1000,
+          backoff: 'linear',
+        })
       ).rejects.toThrow(MaxRetriesExceededError);
     } finally {
       spy.mockRestore();

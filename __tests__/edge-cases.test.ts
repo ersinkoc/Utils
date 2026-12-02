@@ -15,7 +15,7 @@ describe('path parsing', () => {
       { key: '0', index: true },
       { key: 'c', index: false },
     ]);
-    expect(parsePath("a['b.c'][\"d\"]")).toEqual([
+    expect(parsePath('a[\'b.c\']["d"]')).toEqual([
       { key: 'a', index: false },
       { key: 'b.c', index: false },
       { key: 'd', index: false },
@@ -28,7 +28,7 @@ describe('path parsing', () => {
     expect(parsePath(3)).toEqual([{ key: '3', index: false }]);
   });
 
-  it("get supports quoted keys containing dots", () => {
+  it('get supports quoted keys containing dots', () => {
     expect(get({ 'a.b': { c: 1 } }, "['a.b'].c")).toBe(1);
   });
 });

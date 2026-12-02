@@ -17,7 +17,12 @@ export const hasOwn = (obj: object, key: PropertyKey): boolean =>
  */
 export function assignOwn(obj: any, key: PropertyKey, value: unknown): void {
   if (key === '__proto__') {
-    Object.defineProperty(obj, key, { value, writable: true, enumerable: true, configurable: true });
+    Object.defineProperty(obj, key, {
+      value,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
   } else {
     obj[key] = value;
   }
@@ -47,7 +52,10 @@ export function parsePath(path: string | number): PathSegment[] {
     } else {
       const key = single ?? double ?? bare ?? '';
       if (key === '') continue;
-      segments.push({ key, index: single === undefined && double === undefined && /^\d+$/.test(key) });
+      segments.push({
+        key,
+        index: single === undefined && double === undefined && /^\d+$/.test(key),
+      });
     }
   }
   return segments;
