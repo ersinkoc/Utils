@@ -4,6 +4,8 @@ All notable changes to @oxog/utils will be documented in this file.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
 ### Added
 
 - `typesVersions` for TypeScript projects with `moduleResolution: "node"` (node10), which ignores `exports`: `@oxog/utils/deep`, `/async`, `/guard` and `/transform` now resolve to their type declarations there.
