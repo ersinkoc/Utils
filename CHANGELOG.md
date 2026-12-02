@@ -4,6 +4,8 @@ All notable changes to @oxog/utils will be documented in this file.
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-02
+
 ### Fixed
 
 - `retry()` silently accepted invalid `attempts`: `0`, negative values and `NaN` rejected
