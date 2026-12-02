@@ -4,6 +4,8 @@ All notable changes to @oxog/utils will be documented in this file.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-02
+
 ### Fixed
 
 - `mergeDeep()` treated a source object that appears more than once (without being
