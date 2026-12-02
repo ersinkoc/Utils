@@ -276,6 +276,8 @@ export function sleep(ms: number): Promise<void> {
  *
  * @param options - Retry options
  * @returns Promise with function result
+ * @throws {RangeError} (as a rejection) if `attempts` is not an integer >= 1
+ * @throws {MaxRetriesExceededError} once every attempt has failed
  *
  * @example Basic usage
  * ```typescript
@@ -310,6 +312,10 @@ export function sleep(ms: number): Promise<void> {
  */
 export async function retry<T>(options: RetryOptions<T>): Promise<T> {
   const { fn, attempts = 3, delay = 1000, backoff = 'exponential', retryIf } = options;
+
+  if (!Number.isInteger(attempts) || attempts < 1) {
+    throw new RangeError(`retry: attempts must be an integer >= 1, got ${String(attempts)}`);
+  }
 
   let lastError: Error | undefined;
 

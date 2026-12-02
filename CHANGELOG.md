@@ -4,6 +4,13 @@ All notable changes to @oxog/utils will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- `retry()` silently accepted invalid `attempts`: `0`, negative values and `NaN` rejected
+  with `MaxRetriesExceededError` without ever calling `fn`, and fractional values were
+  rounded up (`2.5` made 3 calls). `attempts` must now be an integer of at least 1;
+  anything else rejects with a `RangeError` before `fn` is called.
+
 ## [1.2.1] - 2026-12-02
 
 ### Fixed

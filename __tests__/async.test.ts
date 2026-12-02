@@ -136,6 +136,18 @@ describe('Async Utilities', () => {
   });
 
   describe('retry', () => {
+    it('rejects attempts that are not an integer >= 1 without calling fn', async () => {
+      vi.useRealTimers();
+      const fn = vi.fn(async () => 'never');
+      for (const attempts of [0, -1, 2.5, NaN, Infinity]) {
+        await expect(retry({ fn, attempts, delay: 0 })).rejects.toThrow(
+          new RangeError(`retry: attempts must be an integer >= 1, got ${attempts}`)
+        );
+      }
+      expect(fn).not.toHaveBeenCalled();
+      await expect(retry({ fn, attempts: 1 })).resolves.toBe('never');
+    });
+
     it('should retry on failure', async () => {
       vi.useRealTimers();
       let attempts = 0;

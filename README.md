@@ -258,6 +258,10 @@ const data = await retry({
 });
 ```
 
+`attempts` is the total number of calls, including the first, and must be an integer of at
+least 1; anything else (`0`, negative, fractional, `NaN`) makes `retry()` reject with a
+`RangeError` without calling `fn`.
+
 ### Function Composition
 
 ```typescript

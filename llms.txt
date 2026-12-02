@@ -97,6 +97,7 @@ if (isPlainObject(data)) { ... }
 | `CIRCULAR_REF` | Reserved; cloneDeep/mergeDeep/isEqual handle circular references | - |
 | `TIMEOUT` | Operation timed out | Increase timeout or optimize |
 | `MAX_RETRIES_EXCEEDED` | `retry()` ran out of attempts | Inspect `error.cause` (last error) |
+| `RangeError` (native) | `retry()` got `attempts` that is not an integer >= 1 | Pass a whole number of attempts, at least 1 |
 | `PLUGIN_ALREADY_REGISTERED` | Plugin name conflict | Use unique plugin names |
 | `PLUGIN_NOT_FOUND` | Requested plugin doesn't exist | Check plugin name or register first |
 | `PLUGIN_DEPENDENCY_MISSING` | Required plugin not loaded | Load dependency plugin first |

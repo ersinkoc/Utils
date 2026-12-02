@@ -115,7 +115,8 @@ export interface ThrottleOptions {
 export interface RetryOptions<T = any> {
   /**
    * Total number of attempts, including the first call
-   * (`attempts: 3` means at most 2 retries).
+   * (`attempts: 3` means at most 2 retries). Must be an integer >= 1;
+   * anything else makes `retry()` reject with a `RangeError`.
    * @default 3
    */
   attempts?: number;
