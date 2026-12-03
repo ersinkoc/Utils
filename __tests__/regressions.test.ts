@@ -707,3 +707,18 @@ describe('truncate emoji sequences (1.2.4)', () => {
     expect(truncate(`ab${flag}x`, 6)).toBe(`ab${flag}...`);
   });
 });
+
+describe('path parsing stays linear on unclosed brackets', () => {
+  it('get() with a 50k-character path of "[" returns quickly', () => {
+    const start = performance.now();
+    // No segments: like an empty path, it returns the object itself
+    expect(get({ a: 1 }, '['.repeat(50_000))).toEqual({ a: 1 });
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
+  it('still parses dotted segments after the last bracket', () => {
+    expect(get({ a: [{ b: { c: 3 } }] }, 'a[0].b.c')).toBe(3);
+    expect(get({ a: { b: 1 } }, 'a[.b')).toBe(1);
+    expect(has({ x: { y: 1 } }, 'x.y')).toBe(true);
+  });
+});

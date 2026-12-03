@@ -4,6 +4,12 @@ All notable changes to @oxog/utils will be documented in this file.
 
 ## [Unreleased]
 
+### Security
+
+- Property paths (`get`, `set`, `has`, `unset`) were parsed in quadratic time when they held
+  many `[` with no closing `]`, so a long caller-supplied path could block the event loop for
+  seconds. Parsing is now linear and gives the same segments.
+
 ### Fixed
 
 - `kebabCase()` and `snakeCase()` kept repeated separators when a space or `_`/`-` sat next

@@ -42,7 +42,12 @@ export interface PathSegment {
  */
 export function parsePath(path: string | number): PathSegment[] {
   const segments: PathSegment[] = [];
-  const source = String(path);
+  const full = String(path);
+  // A `[` with no `]` after it never closes, and looking for one from every such `[` made
+  // parsing quadratic: run the pattern up to the last `]` only. After it, only dotted
+  // segments can match.
+  const lastClose = full.lastIndexOf(']');
+  const source = full.slice(0, lastClose + 1);
   const pattern = /\[\s*(?:'([^']*)'|"([^"]*)"|([^\]]*?))\s*\]|([^.[\]]+)/g;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(source)) !== null) {
@@ -57,6 +62,9 @@ export function parsePath(path: string | number): PathSegment[] {
         index: single === undefined && double === undefined && /^\d+$/.test(key),
       });
     }
+  }
+  for (const dotted of full.slice(lastClose + 1).match(/[^.[\]]+/g) ?? []) {
+    segments.push({ key: dotted, index: false });
   }
   return segments;
 }
