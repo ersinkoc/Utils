@@ -4,6 +4,8 @@ All notable changes to @oxog/utils will be documented in this file.
 
 ## [Unreleased]
 
+## [1.2.4] - 2026-12-03
+
 ### Security
 
 - Property paths (`get`, `set`, `has`, `unset`) were parsed in quadratic time when they held
