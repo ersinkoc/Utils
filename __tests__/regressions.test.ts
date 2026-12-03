@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { get, set, setMut, has, merge } from '../src/plugins/core/object.js';
 import { groupBy, keyBy, chunk, first, last, sample, uniqBy } from '../src/plugins/core/array.js';
-import { slugify, truncate, template } from '../src/plugins/core/string.js';
+import { slugify, truncate, template, kebabCase, snakeCase } from '../src/plugins/core/string.js';
 import { cloneDeep, mergeDeep, isEqual, diff } from '../src/plugins/optional/deep.js';
 import type { DiffChange, DiffChangeMap, DiffResult } from '../src/plugins/optional/deep.js';
 import { debounce, throttle, retry } from '../src/plugins/optional/async.js';
@@ -675,5 +675,35 @@ describe('retry linear backoff documentation (1.1.1)', () => {
     const source = readFileSync(join(__dirname, '../src/plugins/optional/async.ts'), 'utf8');
     expect(source).not.toContain('3000ms');
     expect(source).toContain('waits 1000ms after the first failure and');
+  });
+});
+
+describe('kebabCase/snakeCase mixed separators (1.2.4)', () => {
+  it('collapses runs of mixed separators into one', () => {
+    expect(kebabCase('Hello - World')).toBe('hello-world');
+    expect(kebabCase('foo_-bar')).toBe('foo-bar');
+    expect(snakeCase('foo _bar')).toBe('foo_bar');
+    expect(snakeCase('foo-_bar')).toBe('foo_bar');
+  });
+});
+
+describe('uniqBy property key (1.2.4)', () => {
+  it('compares raw property values like the function form', () => {
+    const a = { name: 'a' };
+    const b = { name: 'b' };
+    expect(uniqBy([{ owner: a }, { owner: b }, { owner: a }], 'owner')).toHaveLength(2);
+    expect(uniqBy([{ id: 1 }, { id: '1' }], 'id')).toHaveLength(2);
+  });
+});
+
+describe('truncate emoji sequences (1.2.4)', () => {
+  it('never splits a flag, skin-tone or ZWJ emoji', () => {
+    const flag = '\u{1F1F9}\u{1F1F7}';
+    const thumb = '\u{1F44D}\u{1F3FD}';
+    const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
+    expect(truncate(`ab${flag}`, 4)).toBe('ab...');
+    expect(truncate(`ab${thumb}`, 4)).toBe('ab...');
+    expect(truncate(`ab${family}c`, 5)).toBe('ab...');
+    expect(truncate(`ab${flag}x`, 6)).toBe(`ab${flag}...`);
   });
 });

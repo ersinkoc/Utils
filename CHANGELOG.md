@@ -4,6 +4,18 @@ All notable changes to @oxog/utils will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- `kebabCase()` and `snakeCase()` kept repeated separators when a space or `_`/`-` sat next
+  to the other separator kind (`kebabCase('Hello - World')` returned `'hello---world'`,
+  `snakeCase('foo _bar')` returned `'foo__bar'`); runs of mixed separators now collapse to one.
+- `uniqBy(arr, 'prop')` compared `String(item.prop)`, so distinct object values all collapsed
+  into one entry (`'[object Object]'`) and `1`/`'1'` were treated as duplicates. It now compares
+  the raw value, like the function form `uniqBy(arr, (item) => item.prop)`.
+- `truncate()` promised never to split an emoji but cut flags, skin-tone emoji and ZWJ
+  sequences in the middle (`truncate('ab🇹🇷', 4)` returned `'ab🇹...'`). The cut now moves back
+  to the start of the grapheme cluster (via `Intl.Segmenter` where available).
+
 ## [1.2.3] - 2026-12-02
 
 ## [1.2.2] - 2026-12-02

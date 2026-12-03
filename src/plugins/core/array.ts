@@ -182,7 +182,7 @@ export function uniqBy<T, K extends keyof T>(arr: T[], key: K | ((item: T) => un
   const result: T[] = [];
 
   for (const item of arr) {
-    const keyValue = typeof key === 'function' ? key(item) : String(item[key]);
+    const keyValue = typeof key === 'function' ? key(item) : item[key];
     if (!seen.has(keyValue)) {
       seen.add(keyValue);
       result.push(item);

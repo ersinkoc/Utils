@@ -51,7 +51,7 @@ export function kebabCase(str: string): string {
   return str
     .replace(/([a-z])([A-Z])/g, '$1-$2')
     .toLowerCase()
-    .replace(/[\s_]+/g, '-')
+    .replace(/[\s\-_]+/g, '-')
     .replace(/^-+|-+$/g, '');
 }
 
@@ -77,7 +77,7 @@ export function snakeCase(str: string): string {
   return str
     .replace(/([a-z])([A-Z])/g, '$1_$2')
     .toLowerCase()
-    .replace(/[\s-]+/g, '_')
+    .replace(/[\s\-_]+/g, '_')
     .replace(/^_+|_+$/g, '');
 }
 
@@ -128,6 +128,8 @@ export function capitalize(str: string): string {
   return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
+let graphemes: Intl.Segmenter | undefined;
+
 /**
  * Truncate string to specified length with optional suffix.
  *
@@ -157,6 +159,11 @@ export function truncate(str: string, length: number, suffix = '...'): string {
   // Do not cut an astral character (emoji, etc.) in half.
   if (end > 0 && isHighSurrogate(str.charCodeAt(end - 1)) && isLowSurrogate(str.charCodeAt(end))) {
     end--;
+  }
+  // Nor a flag, skin-tone or ZWJ emoji sequence: cut at the start of its grapheme cluster.
+  if (end > 0 && typeof Intl.Segmenter === 'function') {
+    graphemes ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    end = Math.min(end, graphemes.segment(str).containing(end)?.index ?? end);
   }
   return str.slice(0, end) + suffix;
 }
