@@ -751,3 +751,30 @@ describe('path parsing stays linear on unclosed brackets', () => {
     expect(has({ x: { y: 1 } }, 'x.y')).toBe(true);
   });
 });
+
+describe('async event handler rejections (1.2.6)', () => {
+  it('reports a rejecting async handler like a throwing one instead of leaving it unhandled', async () => {
+    const unhandled: unknown[] = [];
+    const probe = (reason: unknown) => unhandled.push(reason);
+    process.on('unhandledRejection', probe);
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const kernel = new Kernel();
+      const error = new Error('async handler failed');
+      const next = vi.fn();
+      kernel.on('evt', async () => {
+        throw error;
+      });
+      kernel.on('evt', next);
+      kernel.emit('evt', 1);
+      expect(next).toHaveBeenCalledWith(1);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(unhandled).toEqual([]);
+      expect(errSpy).toHaveBeenCalledWith('Error in event handler for "evt":', error);
+    } finally {
+      errSpy.mockRestore();
+      process.off('unhandledRejection', probe);
+    }
+  });
+});

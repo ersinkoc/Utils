@@ -4,6 +4,13 @@ All notable changes to @oxog/utils will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- An `async` event handler registered with `kernel.on()`, `EventBus.on()` or a plugin's
+  `ScopedEventBus` that rejected escaped as an unhandled promise rejection (which terminates
+  Node.js by default), while a handler that throws synchronously is caught and logged. Rejections
+  are now logged through `console.error` the same way.
+
 ## [1.2.5] - 2026-12-04
 
 ### Fixed

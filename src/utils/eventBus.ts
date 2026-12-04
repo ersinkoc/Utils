@@ -48,11 +48,19 @@ export class EventBus {
   emit(event: string, ...args: any[]): void {
     const handlers = this.listeners.get(event);
     if (handlers) {
+      const report = (error: unknown): void => {
+        console.error(`Error in event handler for "${event}":`, error);
+      };
       for (const handler of handlers) {
         try {
-          handler(...args);
+          const result: unknown = handler(...args);
+          // An async handler's rejection is reported like a sync throw instead of
+          // escaping as an unhandled rejection.
+          if (result != null && typeof (result as PromiseLike<unknown>).then === 'function') {
+            (result as PromiseLike<unknown>).then(undefined, report);
+          }
         } catch (error) {
-          console.error(`Error in event handler for "${event}":`, error);
+          report(error);
         }
       }
     }
