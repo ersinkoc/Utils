@@ -4,6 +4,8 @@ All notable changes to @oxog/utils will be documented in this file.
 
 ## [Unreleased]
 
+## [1.2.5] - 2026-12-04
+
 ### Fixed
 
 - `timeout()` and `sleep()` passed delays longer than 2^31 - 1 ms (about 24.8 days) and
