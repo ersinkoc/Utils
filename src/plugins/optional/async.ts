@@ -81,7 +81,8 @@ function createDebounced<T extends (...args: any[]) => any>(
   const maxing = options.maxWait !== undefined;
   const maxWait = maxing ? Math.max(Number(options.maxWait) || 0, wait) : 0;
 
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  // Cancels the pending timer (startTimer: delays above 2^31-1 ms are chained).
+  let cancelTimer: (() => void) | undefined;
   let lastArgs: Parameters<T> | undefined;
   let lastThis: any;
   let result: ReturnType<T>;
@@ -113,7 +114,7 @@ function createDebounced<T extends (...args: any[]) => any>(
   };
 
   const trailingEdge = (time: number): ReturnType<T> => {
-    timeoutId = undefined;
+    cancelTimer = undefined;
     if (trailing && lastArgs) {
       return invoke(time);
     }
@@ -128,7 +129,7 @@ function createDebounced<T extends (...args: any[]) => any>(
       trailingEdge(time);
       return;
     }
-    timeoutId = setTimeout(timerExpired, remainingWait(time));
+    cancelTimer = startTimer(timerExpired, remainingWait(time));
   };
 
   const leadingEdge = (time: number): ReturnType<T> => {
@@ -138,7 +139,7 @@ function createDebounced<T extends (...args: any[]) => any>(
     if (!recentlyInvoked) {
       lastInvokeTime = time;
     }
-    timeoutId = setTimeout(timerExpired, wait);
+    cancelTimer = startTimer(timerExpired, wait);
     return leading && !recentlyInvoked ? invoke(time) : result;
   };
 
@@ -152,26 +153,24 @@ function createDebounced<T extends (...args: any[]) => any>(
     lastCallTime = time;
 
     if (isInvoking) {
-      if (timeoutId === undefined) {
+      if (cancelTimer === undefined) {
         return leadingEdge(time);
       }
       if (maxing) {
-        clearTimeout(timeoutId);
-        timeoutId = setTimeout(timerExpired, wait);
+        cancelTimer();
+        cancelTimer = startTimer(timerExpired, wait);
         return invoke(time);
       }
     }
-    if (timeoutId === undefined) {
-      timeoutId = setTimeout(timerExpired, wait);
+    if (cancelTimer === undefined) {
+      cancelTimer = startTimer(timerExpired, wait);
     }
     return result;
   } as DebouncedFunction<T>;
 
   debounced.cancel = () => {
-    if (timeoutId !== undefined) {
-      clearTimeout(timeoutId);
-    }
-    timeoutId = undefined;
+    cancelTimer?.();
+    cancelTimer = undefined;
     lastArgs = undefined;
     lastThis = undefined;
     lastCallTime = undefined;
@@ -180,14 +179,14 @@ function createDebounced<T extends (...args: any[]) => any>(
   };
 
   debounced.flush = () => {
-    if (timeoutId === undefined) {
+    if (cancelTimer === undefined) {
       return result;
     }
-    clearTimeout(timeoutId);
+    cancelTimer();
     return trailingEdge(Date.now());
   };
 
-  debounced.pending = () => timeoutId !== undefined;
+  debounced.pending = () => cancelTimer !== undefined;
 
   return debounced;
 }

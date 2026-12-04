@@ -11,6 +11,10 @@ All notable changes to @oxog/utils will be documented in this file.
   `timeout(promise, Infinity)` rejected with `TimeoutError` at once, `sleep(3_000_000_000)`
   returned at once and `retry()` backoff delays that large collapsed to ~1 ms. Long delays now
   wait their full time and `Infinity` never fires.
+- `debounce()` and `throttle()` with a `wait` (or `maxWait`) longer than 2^31 - 1 ms re-armed a
+  ~1 ms timer again and again until the wait was over, and with `Infinity` they did so forever
+  (until `cancel()`), keeping the process busy and alive. Long waits now use one timer at a time,
+  and an `Infinity` wait arms no timer (the trailing call then only runs through `flush()`).
 
 ## [1.2.4] - 2026-12-03
 

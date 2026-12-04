@@ -443,6 +443,35 @@ describe('debounce', () => {
     vi.advanceTimersByTime(100);
     expect(fn).toHaveBeenCalledTimes(1);
   });
+
+  it('waits above 2^31-1 ms keep a single timer and fire on time (1.2.5)', () => {
+    const spy = vi.spyOn(globalThis, 'setTimeout');
+    const fn = vi.fn();
+    const d = debounce(fn, 3_000_000_000);
+    d();
+    vi.advanceTimersByTime(100);
+    // Not re-armed every millisecond.
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+    vi.advanceTimersByTime(3_000_000_000 - 101);
+    expect(fn).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('a wait of Infinity never fires by itself and arms no timer (1.2.5)', () => {
+    const spy = vi.spyOn(globalThis, 'setTimeout');
+    const fn = vi.fn();
+    const d = debounce(fn, Infinity);
+    const t = throttle(fn, Infinity);
+    d();
+    t();
+    t();
+    vi.advanceTimersByTime(100);
+    expect(spy).not.toHaveBeenCalled();
+    expect(fn).toHaveBeenCalledTimes(1); // throttle's leading call
+    spy.mockRestore();
+  });
 });
 
 describe('throttle', () => {
