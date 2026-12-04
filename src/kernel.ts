@@ -112,7 +112,12 @@ export class Kernel<TContext = unknown> {
     if (this.state === 'initialized') {
       this.initPlugin(entry).catch((error) => {
         entry.state = 'error';
-        this.eventBus.emit('plugin:error', { name: plugin.name, error });
+        // Nobody awaits this initialization: without a 'plugin:error' listener, log it
+        if (this.eventBus.listenerCount('plugin:error') === 0) {
+          console.error(`[@oxog/utils] Plugin "${plugin.name}" failed to initialize:`, error);
+        } else {
+          this.eventBus.emit('plugin:error', { name: plugin.name, error });
+        }
       });
     }
   }
@@ -181,7 +186,7 @@ export class Kernel<TContext = unknown> {
             await this.destroyPlugin(initialized);
           } catch (destroyError) {
             console.error(
-              `Error during rollback of plugin "${initialized.plugin.name}":`,
+              `[@oxog/utils] Error during rollback of plugin "${initialized.plugin.name}":`,
               destroyError
             );
           }
@@ -215,7 +220,21 @@ export class Kernel<TContext = unknown> {
         await entry.plugin.onInit(this.context);
       } catch (error) {
         if (entry.plugin.onError) {
-          entry.plugin.onError(error as Error);
+          // An error from onError itself is logged; the init error is what propagates
+          const logHandlerError = (handlerError: unknown): void => {
+            console.error(
+              `[@oxog/utils] Error in onError of plugin "${entry.plugin.name}":`,
+              handlerError
+            );
+          };
+          try {
+            const result: unknown = entry.plugin.onError(error as Error);
+            if (result != null && typeof (result as PromiseLike<unknown>).then === 'function') {
+              (result as PromiseLike<unknown>).then(undefined, logHandlerError);
+            }
+          } catch (handlerError) {
+            logHandlerError(handlerError);
+          }
         }
         throw error;
       }
@@ -309,10 +328,17 @@ export class Kernel<TContext = unknown> {
       }
     }
 
-    await this.destroyPlugin(entry);
+    // A failing onDestroy does not keep the plugin registered: remove it, then rethrow
+    let destroyError: { error: unknown } | undefined;
+    try {
+      await this.destroyPlugin(entry);
+    } catch (error) {
+      destroyError = { error };
+    }
     this.plugins.delete(name);
 
     this.eventBus.emit('plugin:unregistered', { name });
+    if (destroyError) throw destroyError.error;
   }
 
   /**
@@ -440,7 +466,7 @@ export class Kernel<TContext = unknown> {
       try {
         await this.destroyPlugin(entry);
       } catch (error) {
-        console.error(`Error destroying plugin "${entry.plugin.name}":`, error);
+        console.error(`[@oxog/utils] Error destroying plugin "${entry.plugin.name}":`, error);
       }
     }
 

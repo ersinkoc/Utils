@@ -49,7 +49,7 @@ export class EventBus {
     const handlers = this.listeners.get(event);
     if (handlers) {
       const report = (error: unknown): void => {
-        console.error(`Error in event handler for "${event}":`, error);
+        console.error(`[@oxog/utils] Error in event handler for "${event}":`, error);
       };
       for (const handler of handlers) {
         try {

@@ -4,6 +4,20 @@ All notable changes to @oxog/utils will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- A plugin registered after `init()` that failed to initialize was silently ignored when
+  nothing listened for `plugin:error`; the failure is now logged with `console.error`.
+- A plugin `onError` that threw replaced the original error (`init()` rejected with a
+  `PluginInitializationError` whose `cause` was the handler's error), and one that returned
+  a rejecting promise caused an unhandled rejection. Its errors are now logged and the
+  original initialization error propagates.
+- `unregister()`: a plugin whose `onDestroy` threw or rejected stayed registered, so its
+  name could not be registered again. The plugin is now removed (and `plugin:unregistered`
+  emitted) before the error is rethrown.
+- Kernel log messages (event handler, `destroy()` and rollback errors) now start with
+  `[@oxog/utils]`.
+
 ## [1.2.6] - 2026-12-04
 
 ### Fixed

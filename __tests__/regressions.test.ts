@@ -771,10 +771,87 @@ describe('async event handler rejections (1.2.6)', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
       await new Promise((resolve) => setTimeout(resolve, 0));
       expect(unhandled).toEqual([]);
-      expect(errSpy).toHaveBeenCalledWith('Error in event handler for "evt":', error);
+      expect(errSpy).toHaveBeenCalledWith('[@oxog/utils] Error in event handler for "evt":', error);
     } finally {
       errSpy.mockRestore();
       process.off('unhandledRejection', probe);
     }
+  });
+});
+
+describe('errors from plugin hooks (1.2.7)', () => {
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 10));
+
+  it('logs a background plugin init failure nobody listens for', async () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const kernel = new Kernel();
+      await kernel.init();
+      kernel.register({
+        name: 'late',
+        version: '1.0.0',
+        install() {},
+        onInit: async () => {
+          throw new Error('init failed');
+        },
+      });
+      await tick();
+      expect(errSpy).toHaveBeenCalledWith(
+        '[@oxog/utils] Plugin "late" failed to initialize:',
+        expect.objectContaining({ message: 'init failed' })
+      );
+    } finally {
+      errSpy.mockRestore();
+    }
+  });
+
+  it('keeps the init error when the plugin onError throws or rejects', async () => {
+    const unhandled: unknown[] = [];
+    const probe = (reason: unknown) => unhandled.push(reason);
+    process.on('unhandledRejection', probe);
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      for (const onError of [
+        () => {
+          throw new Error('handler failed');
+        },
+        () => Promise.reject(new Error('handler failed')),
+      ]) {
+        const kernel = new Kernel();
+        kernel.register({
+          name: 'p',
+          version: '1.0.0',
+          install() {},
+          onInit: () => {
+            throw new Error('init failed');
+          },
+          // eslint-disable-next-line @typescript-eslint/no-misused-promises -- async on purpose
+          onError,
+        });
+        await expect(kernel.init()).rejects.toMatchObject({ cause: { message: 'init failed' } });
+      }
+      await tick();
+      expect(unhandled).toEqual([]);
+      expect(errSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      process.off('unhandledRejection', probe);
+      errSpy.mockRestore();
+    }
+  });
+
+  it('unregister() removes a plugin whose onDestroy throws, then rethrows', async () => {
+    const kernel = new Kernel();
+    kernel.register({
+      name: 'p',
+      version: '1.0.0',
+      install() {},
+      onDestroy: () => {
+        throw new Error('destroy failed');
+      },
+    });
+    await kernel.init();
+    await expect(kernel.unregister('p')).rejects.toThrow('destroy failed');
+    expect(kernel.getPluginState('p')).toBeUndefined();
+    expect(() => kernel.register({ name: 'p', version: '1.0.0', install() {} })).not.toThrow();
   });
 });

@@ -211,6 +211,14 @@ await kernel.init();
 console.log(kernel.getPluginState('logger')); // 'active'
 ```
 
+Errors thrown by plugin hooks and event handlers: a failing `onInit` rejects
+`init()` (already initialized plugins are rolled back) and a failing `onDestroy`
+rejects `unregister()` after the plugin has been removed. A plugin registered
+after `init()` initializes in the background: its failure is emitted as
+`plugin:error` (logged with `console.error` when nobody listens). Errors from
+event handlers, `destroy()` and a plugin's own `onError` are logged with
+`console.error`.
+
 ## 💡 Usage Examples
 
 ### Type-Safe Property Access
