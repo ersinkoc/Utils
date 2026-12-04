@@ -264,7 +264,29 @@ export function throttle<T extends (...args: any[]) => any>(
  * ```
  */
 export function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return new Promise((resolve) => {
+    startTimer(resolve, ms);
+  });
+}
+
+/** Longest delay `setTimeout` accepts; Node and browsers run longer ones after ~1 ms. */
+const MAX_TIMER_DELAY = 2_147_483_647;
+
+/**
+ * `setTimeout` that honours delays longer than {@link MAX_TIMER_DELAY} by
+ * chaining timers; `Infinity` never fires. Returns a function that cancels it.
+ */
+function startTimer(callback: () => void, ms: number): () => void {
+  let id: ReturnType<typeof setTimeout> | undefined;
+  const schedule = (remaining: number): void => {
+    if (remaining <= MAX_TIMER_DELAY) {
+      id = setTimeout(callback, remaining);
+    } else if (remaining !== Infinity) {
+      id = setTimeout(() => schedule(remaining - MAX_TIMER_DELAY), MAX_TIMER_DELAY);
+    }
+  };
+  schedule(ms);
+  return () => clearTimeout(id);
 }
 
 /**
@@ -374,17 +396,17 @@ export async function retry<T>(options: RetryOptions<T>): Promise<T> {
  */
 export function timeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
+    const cancel = startTimer(() => {
       reject(new TimeoutError(ms));
     }, ms);
 
     promise.then(
       (value) => {
-        clearTimeout(timer);
+        cancel();
         resolve(value);
       },
       (error: unknown) => {
-        clearTimeout(timer);
+        cancel();
         reject(error);
       }
     );

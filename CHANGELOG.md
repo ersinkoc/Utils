@@ -4,6 +4,14 @@ All notable changes to @oxog/utils will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- `timeout()` and `sleep()` passed delays longer than 2^31 - 1 ms (about 24.8 days) and
+  `Infinity` straight to `setTimeout`, which runs them after about 1 ms:
+  `timeout(promise, Infinity)` rejected with `TimeoutError` at once, `sleep(3_000_000_000)`
+  returned at once and `retry()` backoff delays that large collapsed to ~1 ms. Long delays now
+  wait their full time and `Infinity` never fires.
+
 ## [1.2.4] - 2026-12-03
 
 ### Security

@@ -253,5 +253,26 @@ describe('Async Utilities', () => {
       const promise = Promise.reject(new Error('Original error'));
       await expect(timeout(promise, 1000)).rejects.toThrow('Original error');
     });
+
+    it('waits the full delay above 2^31 - 1 ms and never times out for Infinity', async () => {
+      // setTimeout runs such delays after ~1 ms (fake timers follow the same rule)
+      vi.useFakeTimers();
+      try {
+        let state = 'pending';
+        const day30 = 30 * 24 * 3600 * 1000;
+        timeout(new Promise(() => {}), day30).catch(() => (state = 'timed out'));
+        let infinite = 'pending';
+        timeout(new Promise(() => {}), Infinity).catch(() => (infinite = 'timed out'));
+        let slept = false;
+        void sleep(3_000_000_000).then(() => (slept = true));
+
+        await vi.advanceTimersByTimeAsync(5);
+        expect([state, infinite, slept]).toEqual(['pending', 'pending', false]);
+        await vi.advanceTimersByTimeAsync(3_000_000_000);
+        expect([state, infinite, slept]).toEqual(['timed out', 'pending', true]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });
